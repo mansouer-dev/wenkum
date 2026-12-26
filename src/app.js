@@ -17,13 +17,13 @@ const SAY = ['😂', 'تكفى!', 'أفا!', 'يا ويلك', 'هههههه', '�
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, dpr = () => Math.min(Q, window.devicePixelRatio || 1);
 const store = { get(k) { try { return localStorage.getItem('wk.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('wk.' + k, v); } catch { /* وضع خاص */ } } };
 const me = { n: cleanName(store.get('n') || ''), l: Number(store.get('l') || Math.random() * 8 | 0) % 8 || 0 }; if (!store.get('n')) me.n = '';
-let link = null, S = null, view = null, go = null, rd = null, code = null, want = 'grip', scr = 'home', joining = false, muted = store.get('m') === '1', dead = '', shared = false;
+let link = null, S = null, view = null, go = null, rd = null, code = null, want = 'grip', scr = 'home', joining = false, muted = store.get('s') !== '1', dead = '', shared = false;
 
 /* ---------------- أدوات ---------------- */
 function el(t, a = {}, ...k) { const e = document.createElement(t); for (const i in a) if (i === 'on') e.addEventListener('click', a[i]); else if (i === 'text') e.textContent = a[i]; else e.setAttribute(i, a[i]); e.append(...k); return e; }
 function fit(c) { const r = c.getBoundingClientRect(), d = dpr(), w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.direction = 'rtl'; return [x, r.width, r.height]; }
 let tt = 0; function toast(s) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2600); }
-function show(s) { scr = s; $('#toast').hidden = true; for (const k of ['home', 'who', 'room', 'play']) $('#' + k).hidden = k !== s; if (s !== 'play') { $('#res').hidden = true; snd.engine(0); } window.scrollTo(0, 0); document.querySelector('meta[name=theme-color]').content = s === 'home' ? '#ff5230' : s === 'play' ? INK : '#ffffff'; document.documentElement.style.background = s === 'home' ? '#ff5230' : s === 'play' ? INK : '#fff'; awake(s === 'play'); }
+function show(s) { scr = s; $('#toast').hidden = true; for (const k of ['home', 'who', 'room', 'play']) $('#' + k).hidden = k !== s; if (s !== 'play') { $('#res').hidden = true; } window.scrollTo(0, 0); document.querySelector('meta[name=theme-color]').content = s === 'home' ? '#ff5230' : s === 'play' ? INK : '#ffffff'; document.documentElement.style.background = s === 'home' ? '#ff5230' : s === 'play' ? INK : '#fff'; awake(s === 'play'); }
 let wl = null; async function awake(on) { try { if (on && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } else if (!on && wl) { wl.release(); wl = null; } } catch { wl = null; } }
 const url = () => `${location.origin}${location.pathname}#${code}`;
 const who = id => { const p = S && S.P.find(p => p[0] === id); return p ? { n: p[1], l: p[2], bot: p[4] } : { n: '؟', l: 0 }; };
@@ -93,7 +93,7 @@ $('#fill').addEventListener('change', e => link && link.send({ t: 'fill', f: e.t
 $('#start').addEventListener('click', () => { snd.unlock(); if (link) link.send({ t: 'start' }); });
 for (const b of document.querySelectorAll('[data-leave]')) b.addEventListener('click', leave); $('[data-back]').addEventListener('click', leave);
 function paintMute() { for (const b of document.querySelectorAll('[data-snd]')) { b.classList.toggle('mut', muted); b.setAttribute('aria-pressed', !muted); } snd.mute(muted); }
-for (const b of document.querySelectorAll('[data-snd]')) b.addEventListener('click', () => { muted = !muted; store.set('m', muted ? '1' : '0'); paintMute(); if (!muted) snd.unlock(); });
+for (const b of document.querySelectorAll('[data-snd]')) b.addEventListener('click', () => { muted = !muted; store.set('s', muted ? '0' : '1'); paintMute(); if (!muted) { snd.unlock(); setTimeout(() => snd.play('join'), 120); } });
 
 /* ---------------- ساحة اللعب ---------------- */
 const cv = $('#cv'), stage = $('#stage'), btns = $('#btns'), press = new Set(); let t0 = 0, cd = -1, last = 0;
@@ -115,7 +115,7 @@ const keys = new Set(), KD = { ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'B', 
 addEventListener('keydown', e => { if (scr !== 'play' || !view || e.repeat || !$('#res').hidden) return; if (view.pointer && e.key.startsWith('Arrow')) { keys.add(e.key); steer(); return e.preventDefault(); } if (e.key === ' ' && !view.pointer && !view.btn) { view.press(1); return e.preventDefault(); } const k = e.key === ' ' ? 'S' : KD[e.key], b = k && btns.querySelector(`[data-k=${k}]`); if (b && !b.disabled && !b.hidden) { e.preventDefault(); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } });
 addEventListener('keyup', e => { if (scr !== 'play' || !view) return; if (keys.delete(e.key)) steer(); if (e.key === ' ' && !view.pointer) view.press(0); });
 function steer() { const x = keys.has('ArrowRight') - keys.has('ArrowLeft'), y = keys.has('ArrowDown') - keys.has('ArrowUp'); view.go(x || y ? toDir(x, y) : 0); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (view) { press.clear(); keys.clear(); view.pointer ? view.pointer('up') : view.press(0); } snd.engine(0); } else { if (scr === 'play') awake(true); if (link && !link.solo) link.again(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (view) { press.clear(); keys.clear(); view.pointer ? view.pointer('up') : view.press(0); } } else { if (scr === 'play') awake(true); if (link && !link.solo) link.again(); } });
 addEventListener('online', () => link && link.again());
 
 /* ---------------- كلام سريع ---------------- */
@@ -127,7 +127,7 @@ function say(id, k) { if (!SAY[k] || scr !== 'play') return; const p = who(id), 
 function result(m) {
   if (!S || scr !== 'play') return; const L = S.P.filter(p => m.tot[p[0]] !== undefined).sort((a, b) => (m.last ? m.tot[b[0]] - m.tot[a[0]] : (m.pts[b[0]] || 0) - (m.pts[a[0]] || 0)) || m.tot[b[0]] - m.tot[a[0]]), ol = $('#resl'); ol.replaceChildren(); $('#rest').textContent = m.last ? `${L[0][1]} كسب!` : `الجولة ${m.r + 1} من ${m.R}`; const cs = [];
   L.forEach((p, i) => { const c = el('canvas'), li = el('li', { class: p[0] === S.me ? 'me' : '' }, c, el('span', {}, p[1], el('small', { text: m.tag[p[0]] || '' })), el('em', { dir: 'ltr', text: m.pts[p[0]] ? `+${m.pts[p[0]]}` : '' }), el('u', { text: m.tot[p[0]] })); ol.append(li); cs.push([c, p, i]); });
-  $('#resa').hidden = !m.last; $('#resn').textContent = m.last ? '' : m.nx && NEXT[S.g] ? `${NEXT[S.g]}: ${who(m.nx).n}` : 'الجولة الجاية بعد لحظات'; const h = iAmHost(); $('#again').hidden = !h; $('#other').hidden = !h; if (m.last && !h) $('#resn').textContent = `ننتظر ${who(S.h).n}`; $('#res').hidden = false; for (const [c, p, i] of cs) { const [x, w] = fitAt(c, 52); face(x, w / 2, w * .55, w * .34, p[2], i === 0 ? 'yay' : i === L.length - 1 ? 'sad' : 'idle', 1); if (m.last && i === 0) crown(x, w / 2, w * .13, 9); } snd.engine(0); snd.play(L[0][0] === S.me ? 'win' : 'pop'); if (m.last && h) $('#again').focus({ preventScroll: true });
+  $('#resa').hidden = !m.last; $('#resn').textContent = m.last ? '' : m.nx && NEXT[S.g] ? `${NEXT[S.g]}: ${who(m.nx).n}` : 'الجولة الجاية بعد لحظات'; const h = iAmHost(); $('#again').hidden = !h; $('#other').hidden = !h; if (m.last && !h) $('#resn').textContent = `ننتظر ${who(S.h).n}`; $('#res').hidden = false; for (const [c, p, i] of cs) { const [x, w] = fitAt(c, 52); face(x, w / 2, w * .55, w * .34, p[2], i === 0 ? 'yay' : i === L.length - 1 ? 'sad' : 'idle', 1); if (m.last && i === 0) crown(x, w / 2, w * .13, 9); } snd.play(L[0][0] === S.me ? 'win' : 'pop'); if (m.last && h) $('#again').focus({ preventScroll: true });
 }
 function crown(c, x, y, r) { poly(c, [[x - r, y + r * .6], [x - r * 1.15, y - r * .5], [x - r * .45, y], [x, y - r * .9], [x + r * .45, y], [x + r * 1.15, y - r * .5], [x + r, y + r * .6]]); c.fillStyle = '#ffd400'; c.strokeStyle = INK; c.lineWidth = r * .22; c.lineJoin = 'round'; c.fill(); c.stroke(); }
 $('#again').addEventListener('click', () => link && link.send({ t: 'start' }));
@@ -147,7 +147,6 @@ function frame(ms) {
     slow = clamp(slow + (dt > .024 ? 1 : -1), 0, 90); if (slow >= 90 && Q > 1) { Q = Math.max(1, Q - .35); slow = 0; }
     const [c, W, H] = fit(cv), t = link.now() - t0; view.draw(c, W, H, dt); const h = view.hud(), s = Math.ceil(h.left / 1000), k = $('#clk'); if (k.textContent !== String(s)) { k.textContent = s; k.parentNode.classList.toggle('hot', s <= 8); } if ($('#info').textContent !== h.txt) $('#info').textContent = h.txt;
     if (t < 0) { const n = Math.ceil(-t / 1000); if (n !== cd) { cd = n; $('#cnt').textContent = n > 3 ? '' : n; if (n <= 3) snd.play('count'); } } else if (cd !== 0) { cd = 0; $('#intro').hidden = true; snd.play('go'); }
-    if (rd || t < 0) snd.engine(0); else if (go.g === 'grip') snd.engine(1, 'boat'); else if (go.g === 'radar' && view.role === 'car') snd.engine(view.v / 200, 'car');
     return;
   }
   if (!$('#res').hidden) return; demoClock = (demoClock + 1) % 2; if (demoClock) { demoDt += dt; return; } const d = demoDt + dt; demoDt = 0; if (scr === 'home') hero(ms / 1000 - heroT);
