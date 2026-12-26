@@ -47,7 +47,7 @@ form label{display:block;font-weight:800;margin:16px 0 6px}
 .looks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .looks button{border-radius:20px;background:var(--soft);aspect-ratio:1;padding:0;overflow:hidden}
 .looks canvas{width:100%;height:100%;display:block}
-.looks [aria-checked=true]{box-shadow:0 0 0 4px var(--ink);background:#fff}
+.looks [aria-checked=true]{box-shadow:0 0 0 4px var(--ink);background:#ffe27a}
 /* الغرفة */
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .tabs button{min-height:50px;border-radius:16px;color:#fff;font-weight:800;font-size:18px;line-height:1.2;padding:6px;opacity:.55}
