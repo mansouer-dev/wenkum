@@ -7,7 +7,7 @@ export function mute(v) { on = !v; if (v) { if (A) A.suspend(); } else unlock();
 function note(f, d = .22, v = .1, at = 0, to = f) { const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d * .8); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .018); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .03); }
 const two = (a, b, v = .09) => () => { note(a, .2, v); note(b, .28, v, .1); };
 const FX = {
-  pop: () => note(440, .12, .06, 0, 560), join: two(392, 523, .07), count: () => note(392, .14, .06), go: two(523, 659, .08),
+  pop: () => note(440, .12, .06, 0, 560), use: two(349, 440, .07), join: two(392, 523, .07), count: () => note(392, .14, .06), go: two(523, 659, .08),
   horn: () => note(330, .2, .07), horn2: () => note(294, .2, .07), swell: () => note(196, .36, .08, 0, 262),
   slip: () => note(440, .26, .08, 0, 294), up: two(440, 587), scream: () => note(392, .34, .08, 0, 220), haha: two(349, 294, .07),
   beep: () => note(587, .16, .08), shutter: () => note(262, .09, .09, 0, 196), busted: two(330, 262), stamp: () => note(147, .14, .12, 0, 98),
