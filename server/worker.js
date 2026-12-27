@@ -24,7 +24,7 @@ export class GameRoom extends DurableObject {
     this.room = new Room({ lag: 190, send: (c, m) => this.out(c, m), close: c => { const w = this.sock(c); if (w) try { w.close(1000, 'bye'); } catch { /* مقفل */ } }, timer: v => this.timer(v), save: () => this.save(), last: c => this.last(c) });
     ctx.blockConcurrencyWhile(async () => { // رجوع من النوم: نرجّع الغرفة بلاعبيها وقائدها، واللي مو متصل يبقى مكانه محفوظ
       const s = await ctx.storage.get('s'); if (!s || !Array.isArray(s.P)) return; const r = this.room, live = new Set(ctx.getWebSockets().map(w => w.deserializeAttachment()?.c)), end = s.ph === 'end', now = Date.now();
-      Object.assign(r, { g: s.g, fill: s.fill, tools: s.tools ?? 1, role: s.role || 0, nid: s.nid, host: s.host, own: s.own || null, ph: end ? 'end' : 'lobby', rd: end ? s.rd : null });
+      Object.assign(r, { g: s.g, fill: s.fill, jd: s.jd ?? -1, tools: s.tools ?? 1, role: s.role || 0, nid: s.nid, host: s.host, own: s.own || null, ph: end ? 'end' : 'lobby', rd: end ? s.rd : null });
       r.P = s.P.filter(p => end || !p.bot).map(p => ({ ...p, seen: 0, cid: !p.bot && live.has(p.cid) ? p.cid : null, gone: live.has(p.cid) ? 0 : p.gone || now })); r.woke = s.ph === 'play' || s.ph === 'gap';
     });
   }
@@ -36,7 +36,7 @@ export class GameRoom extends DurableObject {
   async write() {
     const r = this.room; if (!r.P.length) { this.wrote = ''; await this.ctx.storage.deleteAlarm(); return this.ctx.storage.deleteAll(); }
     if (!r.live().length) await this.ctx.storage.setAlarm(Date.now() + KEEP); // ما بقى أحد: نمسحها بعد ساعتين
-    const s = { g: r.g, fill: r.fill, tools: r.tools, role: r.role, nid: r.nid, host: r.host, own: r.own, ph: r.ph, rd: r.rd || null, P: r.P.map(({ id, k, n, l, cid, bot, pts, cup, gone, nap, far }) => ({ id, k, n, l, cid: cid || null, bot: bot || 0, pts, cup: cup || 0, gone: gone || 0, nap: nap || 0, far: far || 0 })) }, j = JSON.stringify(s); if (j !== this.wrote) { this.wrote = j; await this.ctx.storage.put('s', s); }
+    const s = { g: r.g, fill: r.fill, jd: r.jd, tools: r.tools, role: r.role, nid: r.nid, host: r.host, own: r.own, ph: r.ph, rd: r.rd || null, P: r.P.map(({ id, k, n, l, cid, bot, pts, cup, gone, nap, far }) => ({ id, k, n, l, cid: cid || null, bot: bot || 0, pts, cup: cup || 0, gone: gone || 0, nap: nap || 0, far: far || 0 })) }, j = JSON.stringify(s); if (j !== this.wrote) { this.wrote = j; await this.ctx.storage.put('s', s); }
   }
   async alarm() { if (this.ctx.getWebSockets().length && this.room.live().length) return; this.room.stop(); this.room.clear(); clearTimeout(this.sv); this.sv = null; this.wrote = ''; await this.ctx.storage.deleteAll(); }
   async fetch() {

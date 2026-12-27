@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src __HOST__; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>وينكم؟ ثلاث ألعاب مع أخوياك، وكل واحد ببيته</title>
-<meta name="description" content="افتح غرفة وأرسل رابطها لأخوياك: تمسّك بالموزة، أو اهرب من الرادار، أو طارد الخروف. مجانية وبدون تسجيل ولا تحميل.">
+<title>وينكم؟ ألعاب رمضان مع أخوياك، وكل واحد ببيته</title>
+<meta name="description" content="افتح غرفة وأرسل رابطها لأخوياك: الحق الفطور قبل المدفع، أو طارد آخر سمبوسة، أو تمسّك بالمرتبة من المسحراتي. مجانية وبدون تسجيل ولا تحميل.">
 <meta property="og:type" content="website"><meta property="og:locale" content="ar_SA"><meta property="og:site_name" content="وينكم؟">
-<meta property="og:title" content="وينكم؟ أخوياك ينتظرونك"><meta property="og:description" content="ثلاث ألعاب تنلعب عن بعد. ادخل من جوالك، بدون تسجيل.">
+<meta property="og:title" content="وينكم؟ أخوياك ينتظرونك"><meta property="og:description" content="ألعاب رمضان تنلعب عن بعد، والخسران عليه المواعين. ادخل من جوالك، بدون تسجيل.">
 <meta property="og:url" content="__URL__"><meta property="og:image" content="__URL__share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ff5230"><link rel="canonical" href="__URL__"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" content="#d63a2a"><link rel="canonical" href="__URL__"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="app.webmanifest">
 <link rel="preload" href="fonts/marhey.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="fonts/zain-800.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css?__V__">
 </head>
 <body>
 <main id="home" class="scr" hidden>
-  <header class="hero"><canvas id="heroc" aria-hidden="true"></canvas><h1>وينكم؟</h1><p>ثلاث ألعاب مع أخوياك، وكل واحد ببيته.</p></header>
+  <header class="hero"><canvas id="heroc" aria-hidden="true"></canvas><h1>وينكم؟</h1><p>ثلاث ألعاب رمضانية مع أخوياك، وكل واحد ببيته. والخسران عليه المواعين.</p></header>
   <div id="cards" class="cards"></div>
   <footer><p>مجانية، بدون تسجيل ولا تحميل. ما نحفظ إلا أسماءكم داخل الغرفة، وتنمسح بعد ساعتين من آخر واحد يطلع.</p><p>سواها <a href="https://x.com/mansouer_" rel="noopener" target="_blank">منصور</a>. <a href="https://mansouer-dev.github.io/">أدوات وألعاب ثانية</a>.</p></footer>
 </main>
@@ -32,8 +32,9 @@
     <ul id="folks" class="folks"></ul>
     <div class="acts"><button class="pri wa" id="call"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 15V3M7 8l5-5 5 5"/></svg><span>نادِ أخوياك</span></button><button class="sec" id="copy">انسخ الرابط</button></div>
     <section id="set" class="set" aria-label="إعدادات القائد"><div id="rolew"><b id="rolet"></b><div id="roles" class="chips" role="radiogroup" aria-labelledby="rolet"></div></div>
-      <label class="sw" id="toolw"><input type="checkbox" id="tools"><i></i><span>أدوات مميزة وسط اللعب</span></label><div id="kit" class="kit"></div><p id="kith">اضغط على الأداة تعرف وش تسوي.</p>
-      <label class="sw" id="fillw"><input type="checkbox" id="fill"><i></i><span>الكمبيوتر يكمّل العدد</span></label></section></div>
+      <label class="sw" id="toolw"><input type="checkbox" id="tools"><i></i><span>أدوات وسط اللعب</span></label><div id="kit" class="kit"></div><p id="kith">اضغط على الأداة تعرف وش تسوي.</p>
+      <div id="fillw"><b id="fillt">الكمبيوتر يكمّل العدد</b><div id="fills" class="chips seg" role="radiogroup" aria-labelledby="fillt"></div></div>
+      <label class="pickw" id="judgew"><b>حكم الخسران</b><select id="judge"></select></label><p id="setp" hidden></p></section></div>
   <div class="foot"><button class="pri big" id="start">ابدأ</button><p id="wait" hidden></p><button class="sec" id="take" hidden></button></div>
 </main>
 <main id="play" class="scr" hidden>
@@ -42,7 +43,7 @@
     <div id="says" class="says" aria-live="polite"></div><div id="btns" class="btns"></div><button id="tool" class="tool" hidden><canvas></canvas><b></b></button><div id="hint" class="hint" hidden role="status"></div><button id="talk" class="ic talk" aria-label="قل شي"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button><div id="tray" class="tray" hidden></div>
     <div id="intro" class="intro" hidden><canvas id="introc" aria-hidden="true"></canvas><b id="introt"></b><span id="introp"></span><em id="cnt"></em></div></div>
 </main>
-<div id="res" class="res" hidden role="dialog" aria-modal="true" aria-labelledby="rest"><div class="box"><h2 id="rest"></h2><ol id="resl"></ol><p id="resn"></p><button class="sec" id="take2" hidden></button><div id="resr" class="resr" hidden><b id="resrt"></b><div class="chips" role="radiogroup" aria-labelledby="resrt"></div></div><div class="acts" id="resa"><button class="pri" id="again">جولة ثانية</button><button class="sec" id="other">غيّر اللعبة</button><button class="sec" id="pic">صوّر النتيجة</button></div></div></div>
+<div id="res" class="res" hidden role="dialog" aria-modal="true" aria-labelledby="rest"><div class="box"><h2 id="rest"></h2><ol id="resl"></ol><div id="verd" class="verd" hidden><canvas id="verdc" aria-hidden="true"></canvas><div><b id="verdt"></b><span id="verdp"></span></div></div><p id="resn"></p><button class="sec" id="take2" hidden></button><div id="resr" class="resr" hidden><b id="resrt"></b><div class="chips" role="radiogroup" aria-labelledby="resrt"></div></div><div class="acts" id="resa"><button class="pri" id="again">جولة ثانية</button><button class="sec" id="other">غيّر اللعبة</button><button class="sec" id="pic">أرسلها للقروب</button></div></div></div>
 <div id="sheet" class="res sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shh"><div class="box" tabindex="-1"><canvas id="shc" aria-hidden="true"></canvas><h2 id="shh"></h2><p id="shp"></p><div class="acts" id="sha"></div></div></div>
 <div id="down" class="down" hidden role="alert"><b>النت قطع</b><span>نرجّعك للغرفة...</span></div><div id="toast" class="toast" hidden role="status"></div>
 <noscript><p class="ns">الألعاب تحتاج JavaScript شغال بالمتصفح.</p></noscript>

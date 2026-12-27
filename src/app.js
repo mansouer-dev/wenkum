@@ -2,19 +2,22 @@
 import { Room, GAMES, TICK, AWAY, KIT, cleanName, toDir } from './core.js';
 import { Online, Local, newRoom, okRoom, own } from './net.js';
 import { TOOL, tool, crate } from './tools.js';
+import { samb, lantern, moon, dish } from './food.js';
+import { JUDGE, JLINE, verdict } from './verdict.js';
 import { GripView, icon } from './grip.js';
 import { RadarView } from './radar.js';
 import { SheepView } from './sheep.js';
-import { TEAM, DEEP, TAU, clamp, face, tag, shout, rr, ell, poly, back } from './art.js';
+import { TEAM, DEEP, TAU, clamp, face, tag, shout, rr, ell, poly, back, to } from './art.js';
 import * as snd from './snd.js';
 
 let Q = 2, slow = 0; // الدقة تنزل لحالها إذا الجوال ثقيل
 const $ = s => document.querySelector(s), VIEW = { grip: GripView, radar: RadarView, sheep: SheepView }, INK = '#1d1420';
-const NAME = { grip: 'تمسّك', radar: 'صادك', sheep: 'الخروف الهارب' };
-const LINE = { grip: 'واحد يسوق القارب، والباقين على الموزة يتمسكون', radar: 'كلكم مستعجلين، وواحد منكم هو الرادار', sheep: 'امسك الخروف واهرب فيه قبل يخطفونه' };
-const ROLE = { grip: { sp: 'أنت السواق', me: 'أنت راكب' }, radar: { sp: 'أنت الرادار', me: 'أنت مستعجل' }, sheep: { me: 'امسكه!' } };
-const JOB = { grip: 'السواق', radar: 'الرادار' }; // الخروف كلهم سوا، ما فيه دور
-const SAY = ['😂', 'تكفى!', 'أفا!', 'يا ويلك', 'هههههه', 'خلّصني', 'أنا الأسطورة', 'وش ذا؟'];
+const NAME = { radar: 'الحق الفطور', sheep: 'آخر سمبوسة', grip: 'المسحراتي' };
+const LINE = { radar: 'قبل المدفع بدقيقة: كلكم مستعجلين، وواحد منكم رادار', sheep: 'شردت من السفرة! امسكها واهرب فيها قبل يخطفونها', grip: 'تمسّك بالمرتبة وكمّل نومك، والمسحراتي ساحبك' };
+const ROLE = { grip: { sp: 'أنت المسحراتي', me: 'أنت نايم' }, radar: { sp: 'أنت الرادار', me: 'الحق الفطور!' }, sheep: { me: 'امسكها!' } };
+const JOB = { grip: 'المسحراتي', radar: 'الرادار' }; // السمبوسة كلهم سوا، ما فيه دور
+const PC = ['بدون', 'خفيف', 'وسط', 'قوي'];
+const SAY = ['😂', 'تكفى!', 'الفطور ما يطير', 'حارّة حارّة!', 'أبي أنام!', 'عليك المواعين', 'أنا الأسطورة', 'وش ذا؟'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, dpr = () => Math.min(Q, window.devicePixelRatio || 1);
 const store = { get(k) { try { return localStorage.getItem('wk.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('wk.' + k, v); } catch { /* وضع خاص */ } } };
 const me = { n: cleanName(store.get('n') || ''), l: Number(store.get('l') || Math.random() * 8 | 0) % 8 || 0 }; if (!store.get('n')) me.n = '';
@@ -24,14 +27,14 @@ let link = null, S = null, view = null, go = null, rd = null, code = null, want 
 function el(t, a = {}, ...k) { const e = document.createElement(t); for (const i in a) if (i === 'on') e.addEventListener('click', a[i]); else if (i === 'text') e.textContent = a[i]; else e.setAttribute(i, a[i]); e.append(...k); return e; }
 function fit(c) { const r = c.getBoundingClientRect(), d = dpr(), w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.direction = 'rtl'; return [x, r.width, r.height]; }
 let tt = 0; function toast(s) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2600); }
-function show(s) { scr = s; $('#toast').hidden = true; for (const k of ['home', 'who', 'room', 'play']) $('#' + k).hidden = k !== s; if (s !== 'play') $('#res').hidden = true; $('#sheet').hidden = true; window.scrollTo(0, 0); document.querySelector('meta[name=theme-color]').content = s === 'home' ? '#ff5230' : s === 'play' ? INK : '#ffffff'; document.documentElement.style.background = s === 'home' ? '#ff5230' : s === 'play' ? INK : '#fff'; awake(s === 'play' || s === 'room'); }
+function show(s) { scr = s; $('#toast').hidden = true; for (const k of ['home', 'who', 'room', 'play']) $('#' + k).hidden = k !== s; if (s !== 'play') $('#res').hidden = true; $('#sheet').hidden = true; window.scrollTo(0, 0); document.querySelector('meta[name=theme-color]').content = s === 'home' ? '#d63a2a' : s === 'play' ? INK : '#ffffff'; document.documentElement.style.background = s === 'home' ? '#d63a2a' : s === 'play' ? INK : '#fff'; awake(s === 'play' || s === 'room'); }
 let wl = null; async function awake(on) { try { if (on && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } else if (!on && wl) { wl.release(); wl = null; } } catch { wl = null; } }
 const url = () => `${location.origin}${location.pathname}#${code}`;
 const who = id => { const p = S && S.P.find(p => p[0] === id); return p ? { n: p[1], l: p[2], bot: p[4] } : { n: '؟', l: 0 }; };
 const iAmHost = () => S && S.h === S.me;
 
 /* ---------------- مشاهد حية: الكمبيوتر يلعب ضد نفسه ---------------- */
-const CROP = { grip: [430, 600, 126], radar: [430, 640, 88], sheep: [400, 640, 196] };
+const CROP = { grip: [430, 600, 214], radar: [430, 640, 58], sheep: [400, 640, 190] };
 class Demo {
   constructor(c, g) { this.c = c; this.g = g; this.now = 1e6; this.tk = 0; this.start(); }
   start() {
@@ -48,8 +51,21 @@ function demo(c, g) { const o = demos[c.id]; if (o && o.g === g) return o; if (!
 
 /* ---------------- الرئيسية ---------------- */
 for (const g of GAMES) $('#cards').append(el('button', { class: `card g-${g}`, on: () => { snd.unlock(); want = g; code = null; openWho(); } }, el('canvas', { id: 'd-' + g, 'aria-hidden': 'true' }), el('div', {}, el('span', {}, el('b', { text: NAME[g] }), LINE[g]), el('i', { text: 'العب' }))));
-const CITY = [[.13, 46, 0, 'الرياض', -.2], [.87, 44, 1, 'جدة', .2], [.5, 36, 7, 'حايل', 0], [.11, -48, 5, 'أبها', .16], [.89, -46, 2, 'الدمام', -.14], [.37, -40, 3, 'تبوك', .08], [.64, -42, 6, 'القصيم', -.1]];
-function hero(t) { const [c, W, H] = fit($('#heroc')); c.clearRect(0, 0, W, H); const r = clamp(W * .08, 27, 40); CITY.forEach(([x, y, l, s, a], i) => { const q = calm ? 1 : back(clamp((t - .15 - i * .1) * 2.6, 0, 1)), b = Math.sin(t * 1.7 + i * 1.3) * 3, X = x * W, Y = (y < 0 ? H + y : y) + (y < 0 ? 1 : -1) * (1 - q) * 130 + b; c.save(); c.translate(X, Y); c.rotate(a + Math.sin(t * 1.1 + i) * .05); face(c, 0, 0, r, l, ['idle', 'yay', 'smug', 'idle', 'yay', 'wink', 'idle'][(i + Math.floor(t / 2.7)) % 7], t); c.restore(); tag(c, clamp(X, 34, W - 34), Y + (y < 0 ? -r * 1.62 : r * 1.62), s, l, 14); }); }
+// سفرة وحدة وكل واحد بمدينة، والمكان الفاضي لك. والسمبوسة تهرب من قدامهم
+const CITY = [[0, 'الرياض'], [1, 'جدة'], [5, 'أبها'], [2, 'الدمام'], [3, 'تبوك'], [6, 'القصيم']];
+function hero(t) {
+  const [c, W, H] = fit($('#heroc')); c.clearRect(0, 0, W, H); const n = W < 560 ? 5 : 7, gap = Math.min((W - 12) / n, 132), r = Math.min(gap * .39, 40), Y = H - 128, mid = n >> 1, T = calm ? 1.2 : t, run = (T * 92) % (W + 620) - 60;
+  c.fillStyle = 'rgba(255,226,130,.45)'; ell(c, W / 2, Y + 18, 118, 118); c.fill(); c.fillStyle = '#ffe07a'; ell(c, W / 2, Y + 18, 84, 84); c.fill(); moon(c, W * .5 + Math.min(W * .36, 300), 44, 17, '#fff0c4');
+  for (const [x, y, s, col, p] of [[.09, 74, 1.5, '#0e8a8a', 0], [.23, 34, 1, '#d8394c', 1.4], [.93, 104, 1.25, '#2f7fc4', 2.2]]) { const X = W < 820 ? x * W : W / 2 + (x - .5) * 760; c.save(); c.translate(X, 0); c.rotate(Math.sin(T * 1.3 + p) * .05); c.strokeStyle = 'rgba(60,15,10,.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -20); c.lineTo(0, y - 20 * s); c.stroke(); c.translate(0, y); c.scale(s, s); lantern(c, col); c.restore(); }
+  for (let i = 0; i < n; i++) {
+    const x = W / 2 + (mid - i) * gap, q = calm ? 1 : back(clamp((t - .15 - i * .1) * 2.6, 0, 1)), y = Y + (1 - q) * 120;
+    if (i === mid) { const b = 1 + Math.sin(T * 3) * .04; c.setLineDash([7, 7]); c.strokeStyle = INK; c.lineWidth = 3.4; ell(c, x, y - 2, r * 1.02 * b, r * 1.02 * b); c.stroke(); c.setLineDash([]); shout(c, x, y, '؟', r * 1.25, '#fff', INK, 0, b); tag(c, x, y - r * 1.75, 'مكانك', 0, 14, 1); continue; }
+    const [l, s] = CITY[i > mid ? i - 1 : i], near = Math.abs(run - x) < gap * .62, mood = near ? 'scream' : ['idle', 'smug', 'yay', 'sad'][(i + Math.floor(T / 2.9)) % 4]; c.fillStyle = l === 4 ? '#fff' : TEAM[l]; rr(c, x - r * .82, y + r * .72, r * 1.64, 70, 20); c.fill(); face(c, x, y - 2 + Math.sin(T * 2 + i) * 1.4 - (near ? 5 : 0), r, l, mood, T); tag(c, x, y - r * 1.75, s, l, 13);
+  }
+  const by = H - 76; c.fillStyle = '#fff7e6'; c.beginPath(); c.moveTo(-20, by); c.quadraticCurveTo(W / 2, by - 14, W + 20, by); c.lineTo(W + 20, H); c.lineTo(-20, H); c.fill(); c.fillStyle = '#c4233a'; c.fillRect(0, H - 24, W, 24); for (let x = 9, i = 0; x < W + 12; x += 19, i++) { c.fillStyle = i % 2 ? '#ffd400' : '#fff7e6'; poly(c, [[x - 9, H - 12], [x, H - 21], [x + 9, H - 12], [x, H - 3]]); c.fill(); }
+  const D = Math.max(5, Math.round(W / 84)); for (let i = 0; i < D; i++) { c.save(); c.translate((i + .5) * W / D, by + 18 + (i % 2) * 5); dish(c, [1, 5, 0, 6, 3, 2, 4][i % 7], i % 7 === 1 || i % 7 === 3 ? 21 : 31, T + i); c.restore(); }
+  if (!calm && t > 1.6) { c.save(); c.translate(run, by + 7); c.scale(1.05, 1.05); samb(c, T, 'run'); c.restore(); }
+}
 
 /* ---------------- الاسم والشخصية ---------------- */
 const looks = $('#looks'); for (let i = 0; i < 8; i++) looks.append(el('button', { type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': `شخصية ${i + 1}`, on: () => { me.l = i; mark(); snd.unlock(); snd.play('pop'); } }, el('canvas')));
@@ -57,7 +73,7 @@ function mark() { [...looks.children].forEach((b, i) => { b.setAttribute('aria-c
 function openWho() { joining = !!code; show('who'); $('#whot').textContent = joining ? 'أخوياك ينتظرونك' : NAME[want]; $('#whop').textContent = joining ? 'اكتب اسمك وادخل الغرفة.' : LINE[want] + '.'; $('#whogo').textContent = joining ? 'ادخل الغرفة' : 'افتح غرفة'; $('#whosolo').hidden = joining; $('#whoc').hidden = joining; $('#nm').value = me.n; mark(); if (!joining) demo($('#whoc'), want); }
 function saveMe() { const v = $('#nm').value.trim(); if (!v) { $('#nm').focus(); toast('اكتب اسمك عشان يعرفونك'); return false; } me.n = cleanName(v); store.set('n', me.n); store.set('l', me.l); return true; }
 $('#whof').addEventListener('submit', e => { e.preventDefault(); snd.unlock(); if (!saveMe()) return; $('#nm').blur(); if (!joining) { code = newRoom(); own(code); history.replaceState(null, '', '#' + code); } enter(new Online(code, me, on)); });
-$('#whosolo').addEventListener('click', () => { snd.unlock(); if (!$('#nm').value.trim()) $('#nm').value = me.n || 'أنت'; if (!saveMe()) return; $('#nm').blur(); code = null; enter(new Local(me, on)); setTimeout(() => { link.send({ t: 'pick', g: want }); link.send({ t: 'start' }); }, 30); });
+$('#whosolo').addEventListener('click', () => { snd.unlock(); if (!$('#nm').value.trim()) $('#nm').value = me.n || 'أنت'; if (!saveMe()) return; $('#nm').blur(); code = null; enter(new Local(me, on)); setTimeout(() => { link.send({ t: 'pick', g: want }); link.send({ t: 'fill', f: Number(store.get('f')) || 1 }); link.send({ t: 'start' }); }, 30); });
 function enter(l) { if (link) link.close(); S = null; view = null; go = null; rd = null; dead = ''; shared = false; link = l; if (!l.solo) { show('room'); drawRoom(); } }
 function leave() { if (link) link.close(); link = null; S = null; view = null; go = null; rd = null; code = null; $('#down').hidden = true; $('#res').hidden = true; history.replaceState(null, '', location.pathname); show('home'); }
 
@@ -65,7 +81,8 @@ function leave() { if (link) link.close(); link = null; S = null; view = null; g
 function on(m) {
   switch (m.t) {
     case 'room': {
-      const old = S; S = m; S.at = performance.now(); linked(); if (!document.hidden && m.P.some(p => p[0] === m.me && !p[3])) link.send({ t: 'back' }); // الغرفة تحسبني طالع وأنا هنا if (link.solo) { if (m.ph === 'lobby') { view = null; go = null; rd = null; } return; }
+      const old = S; S = m; S.at = performance.now(); linked(); if (!document.hidden && m.P.some(p => p[0] === m.me && !p[3])) link.send({ t: 'back' }); // الغرفة تحسبني طالع وأنا هنا
+      if (link.solo) { if (m.ph === 'lobby') { view = null; go = null; rd = null; } if (m.ph === 'end') resFoot(); return; }
       if (link.pend) { link.send({ t: 'pick', g: link.pend }); link.pend = null; } else if (!old && !joining && m.h === m.me && m.g !== want && m.ph === 'lobby') link.send({ t: 'pick', g: want });
       if (old && old.h !== m.h) toast(m.h === m.me ? 'القيادة صارت عندك' : `القائد الحين ${who(m.h).n}`);
       else if (old && m.ph === 'lobby') { const n = m.P.find(p => p[0] !== m.me && !p[4] && p[3] && !old.P.some(o => o[0] === p[0] && o[3])); if (n) { snd.play('join'); toast(`${n[1]} ${old.P.some(o => o[0] === n[0]) ? 'رجع' : 'دخل'}`); } }
@@ -95,6 +112,11 @@ function roles(box) { // القائد يختار مين الرادار أو ال
   const had = box.contains(document.activeElement), set = id => { snd.play('pop'); link.send({ t: 'role', id }); }; box.replaceChildren(chip(!S.w, 'بالدور', -1, () => set(0)));
   for (const p of S.P) if (!p[4] && p[3]) box.append(chip(S.w === p[0], p[0] === S.me ? 'أنا' : p[1], p[2], () => set(p[0]))); box.append(chip(S.w === -1, 'الكمبيوتر', -1, () => set(-1))); if (had) box.querySelector('[aria-checked=true]')?.focus({ preventScroll: true });
 }
+function levels(box, from) { // قوة الكمبيوتر
+  const had = box.contains(document.activeElement); box.replaceChildren(...PC.slice(from).map((n, i) => chip(S.f === i + from, n, -1, () => { snd.play('pop'); store.set('f', i + from); link.send({ t: 'fill', f: i + from }); }))); if (had) box.querySelector('[aria-checked=true]')?.focus({ preventScroll: true });
+}
+for (const [v, n] of [[-1, 'مفاجأة'], ...JUDGE.map((n, i) => [i, n]).slice(1), [0, JUDGE[0]]]) $('#judge').append(el('option', { value: v, text: n }));
+$('#judge').addEventListener('change', e => link && link.send({ t: 'judge', v: Number(e.target.value) }));
 function kit(box, g) { if (box.dataset.g === g) return; box.dataset.g = g; box.replaceChildren(...KIT[g].map(k => { const c = el('canvas', { 'aria-hidden': 'true' }), [x, w] = fitAt(c, 46); tool(x, k, w / 2, w / 2, .88); return el('button', { type: 'button', on: () => toast(`${TOOL[k].n}: ${TOOL[k].h}`) }, c, el('span', { text: TOOL[k].n })); })); }
 function drawRoom() {
   const g = S ? S.g : want, h = iAmHost(), P = S ? S.P.filter(p => !p[4]) : [], n = P.filter(p => p[3]).length, job = JOB[g]; $('#roomt').textContent = 'غرفتكم'; $('#roomg').textContent = NAME[g]; $('#roomg').hidden = h; $('#roomp').textContent = LINE[g] + '.'; demo($('#roomc'), g);
@@ -106,7 +128,7 @@ function drawRoom() {
   }
   for (let i = P.length; i < Math.max(4, Math.min(8, P.length + 1)); i++) ul.append(el('li', { class: 'no' }, el('i', { text: '؟' }), 'وينه؟'));
   // الإعدادات: القائد يغيّر، والباقين يشوفون
-  $('#set').hidden = !S; if (S) { $('#set').classList.toggle('ro', !h); $('#rolew').hidden = !job; if (job) { $('#rolet').textContent = h ? `مين ${job}؟` : `${job}: ${S.w > 0 ? (S.w === S.me ? 'أنت' : who(S.w).n) : S.w ? 'الكمبيوتر' : 'بالدور'}`; $('#roles').hidden = !h; if (h) roles($('#roles')); } for (const [k, v] of [['tools', S.x], ['fill', S.f]]) { $('#' + k).checked = !!v; $('#' + k).disabled = !h; } $('#fillw').hidden = !h; $('#toolw').hidden = !h; $('#kit').hidden = $('#kith').hidden = !S.x; kit($('#kit'), g); }
+  $('#set').hidden = !S; if (S) { $('#set').classList.toggle('ro', !h); $('#rolew').hidden = !job; if (job) { $('#rolet').textContent = h ? `مين ${job}؟` : `${job}: ${S.w > 0 ? (S.w === S.me ? 'أنت' : who(S.w).n) : S.w ? 'الكمبيوتر' : 'بالدور'}`; $('#roles').hidden = !h; if (h) roles($('#roles')); } $('#tools').checked = !!S.x; $('#toolw').hidden = $('#fillw').hidden = $('#judgew').hidden = !h; if (h) { levels($('#fills'), 0); $('#judge').value = S.j; } $('#setp').hidden = h; $('#setp').textContent = `حكم الخسران: ${S.j < 0 ? 'مفاجأة' : JUDGE[S.j]}.${S.f ? ` والكمبيوتر يكمّل العدد (${PC[S.f]}).` : ''}`; $('#kit').hidden = $('#kith').hidden = !S.x; kit($('#kit'), g); }
   const ok = !!S && (n > 1 || S.f || S.w === -1); $('#start').hidden = !!S && !h; $('#start').disabled = !ok; $('#start').textContent = !S ? 'نفتح الغرفة...' : n > 1 ? `ابدأوا (${n})` : 'ابدأ مع الكمبيوتر'; waiting();
 }
 // الضيف ينتظر القائد. القيادة ما تنتقل لحالها، بس إذا طوّل يقدرون يكملون بدونه، وترجع له أول ما يرجع
@@ -124,7 +146,7 @@ let prev = null; function sheet(t, p, look, acts) { $('#shh').textContent = t; $
 function shut() { $('#sheet').hidden = true; if (prev && prev.isConnected) prev.focus({ preventScroll: true }); prev = null; }
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') shut(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) shut(); });
 function player(id) { // خيارات القائد على لاعب
-  const p = S.P.find(p => p[0] === id); if (!p || !iAmHost()) return; const A = []; if (p[3]) { if (JOB[S.g] && S.w !== id) A.push([`خله ${JOB[S.g]}`, () => link.send({ t: 'role', id })]); A.push(['سلّمه القيادة', () => sheet(`تسلّم القيادة لـ${p[1]}؟`, 'يصير هو اللي يبدأ ويختار، وما ترجع لك إلا إذا سلّمك إياها.', p[2], [['سلّمه', () => link.send({ t: 'lead', id }), 'pri'], ['خلها عندي']])]); }
+  const p = S.P.find(p => p[0] === id); if (!p || !iAmHost()) return; const A = []; if (p[3]) { if (JOB[S.g] && S.w !== id) A.push([`خله ${JOB[S.g]}`, () => link.send({ t: 'role', id })]); A.push(['سلّمه القيادة', () => sheet(`تسلّم القيادة ${to(p[1])}؟`, 'يصير هو اللي يبدأ ويختار، وما ترجع لك إلا إذا سلّمك إياها.', p[2], [['سلّمه', () => link.send({ t: 'lead', id }), 'pri'], ['خلها عندي']])]); }
   const boss = id === S.o; if (!boss) A.push(['طلّعه من الغرفة', () => link.send({ t: 'kick', id })]); A.push(['رجوع']); sheet(p[1], boss ? 'هو اللي فتح الغرفة. القيادة ترجع له أول ما يدخل.' : p[3] ? '' : 'طلع شوي، ومكانه محفوظ.', p[2], A);
 }
 function askLeave() {
@@ -133,8 +155,7 @@ function askLeave() {
 }
 const text = () => `وينكم؟ فتحت غرفة «${NAME[S ? S.g : want]}» وأنتظركم`;
 $('#call').addEventListener('click', async () => { snd.unlock(); shared = true; const d = { text: `${text()}\n${url()}` }; if (navigator.share) { try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; } } window.open(`https://wa.me/?text=${encodeURIComponent(d.text)}`, '_blank', 'noopener'); });
-$('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url()); toast('انسخ الرابط، الصقه بالقروب'); } catch { prompt('الرابط', url()); } });
-$('#fill').addEventListener('change', e => link && link.send({ t: 'fill', f: e.target.checked ? 1 : 0 }));
+$('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url()); toast('الرابط منسوخ، الصقه بالقروب'); } catch { prompt('الرابط', url()); } });
 $('#start').addEventListener('click', () => { snd.unlock(); if (link) link.send({ t: 'start' }); });
 for (const b of document.querySelectorAll('[data-leave]')) b.addEventListener('click', askLeave); $('[data-back]').addEventListener('click', leave);
 function paintMute() { for (const b of document.querySelectorAll('[data-snd]')) { b.classList.toggle('mut', muted); b.setAttribute('aria-pressed', !muted); } snd.mute(muted); }
@@ -179,22 +200,25 @@ function say(id, k) { if (!SAY[k] || scr !== 'play') return; const p = who(id), 
 
 /* ---------------- النتايج ---------------- */
 function result(m) {
-  if (!S || scr !== 'play') return; const L = S.P.filter(p => m.tot[p[0]] !== undefined).sort((a, b) => (m.last ? m.tot[b[0]] - m.tot[a[0]] : (m.pts[b[0]] || 0) - (m.pts[a[0]] || 0)) || m.tot[b[0]] - m.tot[a[0]]), ol = $('#resl'); ol.replaceChildren(); const W = m.win || L[0][0]; $('#rest').textContent = m.last ? `${who(W).n} كسب!` : `الجولة ${m.r + 1} من ${m.R}`; TB.hidden = HINT.hidden = true; const cs = [];
+  if (!S || scr !== 'play') return; const L = S.P.filter(p => m.tot[p[0]] !== undefined).sort((a, b) => (m.last ? m.tot[b[0]] - m.tot[a[0]] : (m.pts[b[0]] || 0) - (m.pts[a[0]] || 0)) || m.tot[b[0]] - m.tot[a[0]] || (b[0] === m.win) - (a[0] === m.win)), ol = $('#resl'); ol.replaceChildren(); const W = m.win || L[0][0]; $('#rest').textContent = m.last ? `${who(W).n} كسب!` : `الجولة ${m.r + 1} من ${m.R}`; TB.hidden = HINT.hidden = true; const cs = [];
   L.forEach((p, i) => { const c = el('canvas'), li = el('li', { class: p[0] === S.me ? 'me' : '' }, c, el('span', {}, p[1], cup(p[6]), el('small', { text: m.tag[p[0]] || '' })), el('em', { dir: 'ltr', text: m.R > 1 && m.pts[p[0]] ? `+${m.pts[p[0]]}` : '' }), el('u', { text: m.tot[p[0]] })); ol.append(li); cs.push([c, p, i]); });
-  $('#resa').hidden = !m.last; resFoot(); $('#res').hidden = false; for (const [c, p, i] of cs) { const [x, w] = fitAt(c, 52); face(x, w / 2, w * .55, w * .34, p[2], i === 0 ? 'yay' : i === L.length - 1 ? 'sad' : 'idle', 1); if (m.last && p[0] === W) crown(x, w / 2, w * .13, 9); } snd.play(W === S.me ? 'win' : 'pop'); if (m.last && iAmHost()) $('#again').focus({ preventScroll: true });
+  $('#resa').hidden = !m.last; const V = m.last && m.l && m.j ? who(m.l) : null; $('#verd').hidden = !V; if (V) { $('#verdt').textContent = `${m.l === S.me ? 'أنت' : V.n}: ${JUDGE[m.j]}`; $('#verdp').textContent = JLINE[m.j]; } resFoot(); $('#res').hidden = false; for (const [c, p, i] of cs) { const [x, w] = fitAt(c, 52); face(x, w / 2, w * .55, w * .34, p[2], i === 0 ? 'yay' : i === L.length - 1 ? 'sad' : 'idle', 1); if (m.last && p[0] === W) crown(x, w / 2, w * .13, 9); } if (V) drawV(performance.now() / 1000); snd.play(W === S.me ? 'win' : 'pop'); if (m.last && iAmHost()) $('#again').focus({ preventScroll: true });
 }
+function drawV(t) { const [c, W, H] = fit($('#verdc')); c.clearRect(0, 0, W, H); c.translate(W / 2, H * .5); const k = Math.min(W / 224, H / 152); c.scale(k, k); verdict(c, rd.j, who(rd.l).l, calm ? 1 : t); }
 function resFoot() { // تحت النتيجة: القائد يختار الجاي، والباقين ينتظرونه
-  const m = rd; if (!m || !S) return; const h = iAmHost(), job = JOB[S.g], pick = !!(m.last && h && job && !link.solo); $('#again').hidden = $('#other').hidden = !h; $('#resr').hidden = !pick; if (pick) { $('#resrt').textContent = `${job} الجاي`; roles($('#resr .chips')); }
+  const m = rd; if (!m || !S) return; const h = iAmHost(), job = JOB[S.g], pick = !!(m.last && h && (job || link.solo)); $('#again').hidden = $('#other').hidden = !h; $('#resr').hidden = !pick; if (pick) { const b = $('#resr .chips'); $('#resrt').textContent = link.solo ? 'قوة الكمبيوتر' : `${job} الجاي`; link.solo ? levels(b, 1) : roles(b); }
   $('#resn').textContent = m.last ? '' : m.nx && job ? `${job} الجاي: ${m.nx === S.me ? 'أنت' : who(m.nx).n}` : 'الجولة الجاية بعد لحظات'; $('#take2').hidden = true; if (m.last) waiting();
 }
 function crown(c, x, y, r) { poly(c, [[x - r, y + r * .6], [x - r * 1.15, y - r * .5], [x - r * .45, y], [x, y - r * .9], [x + r * .45, y], [x + r * 1.15, y - r * .5], [x + r, y + r * .6]]); c.fillStyle = '#ffd400'; c.strokeStyle = INK; c.lineWidth = r * .22; c.lineJoin = 'round'; c.fill(); c.stroke(); }
 $('#again').addEventListener('click', () => link && link.send({ t: 'start' }));
 $('#other').addEventListener('click', () => { if (!link) return; if (link.solo) leave(); else link.send({ t: 'lobby' }); });
-$('#pic').addEventListener('click', async () => {
-  if (!rd || !S) return; const c = el('canvas', { width: 1080, height: 1350 }), x = c.getContext('2d'); x.direction = 'rtl'; const L = S.P.filter(p => rd.tot[p[0]] !== undefined).sort((a, b) => rd.tot[b[0]] - rd.tot[a[0]]), bg = { grip: '#0a78ad', radar: '#2c1b4d', sheep: '#c98a3f' }[S.g];
-  x.fillStyle = bg; x.fillRect(0, 0, 1080, 1350); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = '700 104px Marhey'; x.fillText(NAME[S.g], 540, 120); face(x, 540, 385, 150, L[0][2], 'yay', 1); crown(x, 540, 200, 46); x.font = '700 82px Marhey'; x.fillText(`${L[0][1]} كسب`, 540, 625);
-  L.slice(0, 6).forEach((p, i) => { const y = 735 + i * 82; rr(x, 90, y - 35, 900, 70, 35); x.fillStyle = i ? 'rgba(255,255,255,.16)' : '#ffd400'; x.fill(); x.fillStyle = i ? '#fff' : INK; face(x, 930, y - 2, 27, p[2], i ? 'idle' : 'yay', 1); x.font = '800 40px Zain'; x.textAlign = 'right'; x.fillText(p[1], 870, y + 3); x.font = '400 32px Zain'; x.textAlign = 'center'; x.fillText(rd.tag[p[0]] || '', 440, y + 3); x.font = '800 44px Zain'; x.textAlign = 'left'; x.fillText(String(rd.tot[p[0]]), 140, y + 3); });
-  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '700 58px Marhey'; x.fillText('وينكم؟', 540, 1246); x.font = '800 32px Zain'; x.direction = 'ltr'; x.fillText('mansouer-dev.github.io/wenkum', 540, 1306);
+$('#pic').addEventListener('click', async () => { // صورة للقروب: الفايز، والترتيب، وحكم الخسران
+  if (!rd || !S) return; const c = el('canvas', { width: 1080, height: 1350 }), x = c.getContext('2d'); x.direction = 'rtl'; const V = rd.l && rd.j ? who(rd.l) : null, L = S.P.filter(p => rd.tot[p[0]] !== undefined).sort((a, b) => rd.tot[b[0]] - rd.tot[a[0]] || (b[0] === rd.win) - (a[0] === rd.win)), g = x.createLinearGradient(0, 0, 0, 1350); ({ radar: ['#4a58a8', '#ff8a3c'], sheep: ['#4a1523', '#a5263a'], grip: ['#0a0f2e', '#4a4680'] })[S.g].forEach((k, i) => g.addColorStop(i, k));
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350); moon(x, 930, 108, 46); for (const [X, s, k] of [[96, 3, '#d8394c'], [206, 2, '#0e8a8a']]) { x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = 4; x.beginPath(); x.moveTo(X, 0); x.lineTo(X, 60); x.stroke(); x.save(); x.translate(X, 60 + 20 * s); x.scale(s, s); lantern(x, k); x.restore(); }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = '700 84px Marhey'; x.fillText(NAME[S.g], 560, 104); face(x, 540, 318, 100, L[0][2], 'yay', 1); crown(x, 540, 196, 32); x.fillStyle = '#ffd400'; x.font = '700 78px Marhey'; x.fillText(`${L[0][1]} كسب`, 540, 540);
+  const N = V ? 5 : 6; L.slice(0, N).forEach((p, i) => { const y = 632 + i * 72; rr(x, 80, y - 32, 920, 64, 32); x.fillStyle = i ? 'rgba(255,255,255,.18)' : '#ffd400'; x.fill(); x.fillStyle = i ? '#fff' : INK; face(x, 950, y - 2, 24, p[2], i ? 'idle' : 'yay', 1); x.font = '800 37px Zain'; x.textAlign = 'right'; x.fillText(p[1], 895, y + 3); x.font = '400 29px Zain'; x.textAlign = 'center'; x.fillText(rd.tag[p[0]] || '', 440, y + 3, 520); x.font = '800 41px Zain'; x.textAlign = 'left'; x.fillText(String(rd.tot[p[0]]), 125, y + 3); });
+  if (V) { x.fillStyle = '#fff3b8'; rr(x, 60, 985, 960, 262, 44); x.fill(); x.save(); rr(x, 60, 985, 960, 262, 44); x.clip(); x.translate(262, 1122); x.scale(1.62, 1.62); verdict(x, rd.j, V.l, 1.3); x.restore(); x.fillStyle = INK; x.textAlign = 'right'; x.font = '800 38px Zain'; x.fillText(`حكم ${V.n}`, 965, 1040); let f = 58; do { x.font = `700 ${f -= 3}px Marhey`; } while (x.measureText(JUDGE[rd.j]).width > 510 && f > 34); x.fillText(JUDGE[rd.j], 965, 1118); x.font = '400 35px Zain'; x.fillText(JLINE[rd.j], 965, 1190, 510); }
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '800 34px Zain'; x.direction = 'ltr'; x.fillText('mansouer-dev.github.io/wenkum', 540, 1302);
   const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), f = new File([b], 'wenkum.jpg', { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = el('a', { href: URL.createObjectURL(b), download: 'wenkum.jpg' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
@@ -203,11 +227,11 @@ function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (document.hidden) return;
   if (scr === 'play' && view && link) {
     slow = clamp(slow + (dt > .024 ? 1 : -1), 0, 90); if (slow >= 90 && Q > 1) { Q = Math.max(1, Q - .35); slow = 0; }
-    const [c, W, H] = fit(cv), t = link.now() - t0, unit = `${Math.min(W / 390, H / 720).toFixed(3)}px`; if (unit !== uu) stage.style.setProperty('--u', uu = unit); view.draw(c, W, H, dt); const h = view.hud(), s = Math.ceil(h.left / 1000), k = $('#clk'); if (k.textContent !== String(s)) { k.textContent = s; k.parentNode.classList.toggle('hot', s <= 8); } if ($('#info').textContent !== h.txt) $('#info').textContent = h.txt;
+    const [c, W, H] = fit(cv), t = link.now() - t0, unit = `${Math.min(W / 390, H / 720).toFixed(3)}px`; if (unit !== uu) stage.style.setProperty('--u', uu = unit); view.draw(c, W, H, dt); const h = view.hud(), s = Math.ceil(h.left / 1000), k = $('#clk'); if (k.textContent !== String(s)) { k.textContent = s; k.parentNode.classList.toggle('hot', s <= 8); } const nt = view.nt && t - view.nt.t < 2700 && t > view.nt.t - 50 ? view.nt.s : '', tx = nt || h.txt; if ($('#info').textContent !== tx) { $('#info').textContent = tx; k.parentNode.classList.toggle('nt', !!nt); }
     if (t < 0) { const n = Math.ceil(-t / 1000); if (n !== cd) { cd = n; $('#cnt').textContent = n > 3 ? '' : n; if (n <= 3) snd.play('count'); } } else if (cd !== 0) { cd = 0; $('#intro').hidden = true; snd.play('go'); }
     return;
   }
-  if (!$('#res').hidden) return; demoClock = (demoClock + 1) % 2; if (demoClock) { demoDt += dt; return; } const d = demoDt + dt; demoDt = 0; if (scr === 'home') hero(ms / 1000 - heroT);
+  if (!$('#res').hidden) { if (!$('#verd').hidden && rd && rd.l && S && !calm) drawV(ms / 1000); return; } demoClock = (demoClock + 1) % 2; if (demoClock) { demoDt += dt; return; } const d = demoDt + dt; demoDt = 0; if (scr === 'home') hero(ms / 1000 - heroT);
   for (const k in demos) { const o = demos[k]; if (seen.has(o.c) && o.c.offsetParent) o.draw(calm ? d * .5 : d); }
 }
 let uu = '', demoClock = 0, demoDt = 0, heroT = performance.now() / 1000;
