@@ -65,11 +65,11 @@ function leave() { if (link) link.close(); link = null; S = null; view = null; g
 function on(m) {
   switch (m.t) {
     case 'room': {
-      const old = S; S = m; S.at = performance.now(); linked(); if (link.solo) { if (m.ph === 'lobby') { view = null; go = null; rd = null; } return; }
+      const old = S; S = m; S.at = performance.now(); linked(); if (!document.hidden && m.P.some(p => p[0] === m.me && !p[3])) link.send({ t: 'back' }); // الغرفة تحسبني طالع وأنا هنا if (link.solo) { if (m.ph === 'lobby') { view = null; go = null; rd = null; } return; }
       if (link.pend) { link.send({ t: 'pick', g: link.pend }); link.pend = null; } else if (!old && !joining && m.h === m.me && m.g !== want && m.ph === 'lobby') link.send({ t: 'pick', g: want });
       if (old && old.h !== m.h) toast(m.h === m.me ? 'القيادة صارت عندك' : `القائد الحين ${who(m.h).n}`);
-      else if (old && m.ph === 'lobby') { const n = m.P.find(p => p[0] !== m.me && !p[4] && p[3] && !old.P.some(o => o[0] === p[0] && o[3])); if (n) { snd.play('join'); toast(`${n[1]} دخل`); } }
-      if (m.ph === 'lobby') { view = null; go = null; rd = null; $('#res').hidden = true; if (scr !== 'room') show('room'); } drawRoom(); if (m.ph === 'end') resFoot(); link.play = m.ph !== 'lobby'; return;
+      else if (old && m.ph === 'lobby') { const n = m.P.find(p => p[0] !== m.me && !p[4] && p[3] && !old.P.some(o => o[0] === p[0] && o[3])); if (n) { snd.play('join'); toast(`${n[1]} ${old.P.some(o => o[0] === n[0]) ? 'رجع' : 'دخل'}`); } }
+      if (m.ph === 'lobby') { view = null; go = null; rd = null; $('#res').hidden = true; if (scr !== 'room') show('room'); } drawRoom(); if (m.ph === 'end') resFoot(); link.busy(m.ph === 'play' || m.ph === 'gap'); return;
     }
     case 'go': begin(m); return;
     case 'e': if (view) for (const e of m.e) view.event(e); return;
@@ -169,7 +169,7 @@ const keys = new Set(), KD = { ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'B', 
 addEventListener('keydown', e => { if (scr !== 'play' || !view || e.repeat || !$('#res').hidden || !$('#sheet').hidden) return; if (KD[e.key] === 'T') { useTool(); return e.preventDefault(); } if (view.pointer && e.key.startsWith('Arrow')) { keys.add(e.key); steer(); return e.preventDefault(); } if (e.key === ' ' && !view.pointer && !view.btn) { view.press(1); return e.preventDefault(); } const k = e.key === ' ' ? 'S' : KD[e.key], b = k && btns.querySelector(`[data-k=${k}]`); if (b && !b.disabled && !b.hidden) { e.preventDefault(); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } });
 addEventListener('keyup', e => { if (scr !== 'play' || !view) return; if (keys.delete(e.key)) steer(); if (e.key === ' ' && !view.pointer) view.press(0); });
 function steer() { const x = keys.has('ArrowRight') - keys.has('ArrowLeft'), y = keys.has('ArrowDown') - keys.has('ArrowUp'); view.go(x || y ? toDir(x, y) : 0); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (view) { press.clear(); keys.clear(); view.pointer ? view.pointer('up') : view.press(0); } } else { if (scr === 'play') awake(true); if (link && !link.solo) link.again(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (view) { press.clear(); keys.clear(); view.pointer ? view.pointer('up') : view.press(0); } if (link) link.away(); } else { if (scr === 'play') awake(true); if (link && !link.solo) link.again(); } });
 addEventListener('online', () => link && link.again()); addEventListener('pageshow', e => { if (e.persisted && link) link.again(); });
 
 /* ---------------- كلام سريع ---------------- */

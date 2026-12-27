@@ -22,8 +22,10 @@ export class Online {
   retry() { this.tries++; this.on({ t: 'down', n: this.tries }); clearTimeout(this.rt); this.rt = setTimeout(() => this.open(), Math.min(6000, 350 * 1.7 ** Math.min(this.tries, 6)) + Math.random() * 300); }
   again() { // رجعنا للصفحة: نتأكد إن الاتصال حي فعلاً، وإلا نفتح غيره
     if (this.dead) return; this.tries = 0; const w = this.ws; if (!w || w.readyState > 1) return this.open(); if (w.readyState === 0) return;
-    const at = this.last; try { w.send('ping'); } catch { /* */ } clearTimeout(this.ck); this.ck = setTimeout(() => { if (w === this.ws && this.last === at) this.open(); }, 2000);
+    const at = this.last; this.send({ t: 'back' }); try { w.send('ping'); } catch { /* */ } clearTimeout(this.ck); this.ck = setTimeout(() => { if (w === this.ws && this.last === at) this.open(); }, 2000);
   }
+  busy(v) { if (v && !this.play) for (let i = 0; i < 4; i++) setTimeout(() => this.ping(), i * 160); this.play = v; } // وقت اللعب نضبط الساعة، وغيره نخلي الغرفة تنام
+  away() { this.send({ t: 'away' }); } // طلع من الصفحة (واتساب مثلاً): الغرفة تعرف وتحفظ مكانه
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   ping() { this.send({ t: 'p', c: Math.round(performance.now()) }); }
   beat() { if (this.ws && this.ws.readyState === 1 && performance.now() - this.last > 13000) return this.again(); if (this.play) this.ping(); else if (this.ws && this.ws.readyState === 1) this.ws.send('ping'); }
@@ -36,5 +38,5 @@ export class Online {
 }
 export class Local {
   constructor(me, on) { this.solo = true; this.on = on; this.r = new Room({ solo: true, lag: 40, now: () => performance.now(), send: (c, m) => { if (!this.dead) this.on(JSON.parse(JSON.stringify(m))); }, close() { }, timer: v => { clearInterval(this.iv); if (v) this.iv = setInterval(() => this.r.tick(), TICK); } }); queueMicrotask(() => this.r.hello('me', { k: myKey(), n: me.n, l: me.l })); }
-  send(m) { this.r.message('me', m); } now() { return performance.now(); } lag() { return 0; } again() { } close() { this.dead = true; clearInterval(this.iv); this.r.timer = null; }
+  send(m) { this.r.message('me', m); } now() { return performance.now(); } lag() { return 0; } again() { } away() { } busy() { } close() { this.dead = true; clearInterval(this.iv); this.r.timer = null; }
 }
