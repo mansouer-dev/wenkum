@@ -21,7 +21,7 @@ const SAY = ['😂', 'تكفى!', 'الفطور ما يطير', 'حارّة حا
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, dpr = () => Math.min(Q, window.devicePixelRatio || 1);
 const store = { get(k) { try { return localStorage.getItem('wk.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('wk.' + k, v); } catch { /* وضع خاص */ } } };
 const me = { n: cleanName(store.get('n') || ''), l: Number(store.get('l') || Math.random() * 8 | 0) % 8 || 0 }; if (!store.get('n')) me.n = '';
-let link = null, S = null, view = null, go = null, rd = null, code = null, want = 'grip', scr = 'home', joining = false, muted = store.get('s') !== '1', dead = '', shared = false;
+let link = null, S = null, view = null, go = null, rd = null, code = null, want = 'radar', scr = 'home', joining = false, muted = store.get('s') !== '1', dead = '', shared = false;
 
 /* ---------------- أدوات ---------------- */
 function el(t, a = {}, ...k) { const e = document.createElement(t); for (const i in a) if (i === 'on') e.addEventListener('click', a[i]); else if (i === 'text') e.textContent = a[i]; else e.setAttribute(i, a[i]); e.append(...k); return e; }
@@ -129,7 +129,7 @@ function drawRoom() {
   for (let i = P.length; i < Math.max(4, Math.min(8, P.length + 1)); i++) ul.append(el('li', { class: 'no' }, el('i', { text: '؟' }), 'وينه؟'));
   // الإعدادات: القائد يغيّر، والباقين يشوفون
   $('#set').hidden = !S; if (S) { $('#set').classList.toggle('ro', !h); $('#rolew').hidden = !job; if (job) { $('#rolet').textContent = h ? `مين ${job}؟` : `${job}: ${S.w > 0 ? (S.w === S.me ? 'أنت' : who(S.w).n) : S.w ? 'الكمبيوتر' : 'بالدور'}`; $('#roles').hidden = !h; if (h) roles($('#roles')); } $('#tools').checked = !!S.x; $('#toolw').hidden = $('#fillw').hidden = $('#judgew').hidden = !h; if (h) { levels($('#fills'), 0); $('#judge').value = S.j; } $('#setp').hidden = h; $('#setp').textContent = `حكم الخسران: ${S.j < 0 ? 'مفاجأة' : JUDGE[S.j]}.${S.f ? ` والكمبيوتر يكمّل العدد (${PC[S.f]}).` : ''}`; $('#kit').hidden = $('#kith').hidden = !S.x; kit($('#kit'), g); }
-  const ok = !!S && (n > 1 || S.f || S.w === -1); $('#start').hidden = !!S && !h; $('#start').disabled = !ok; $('#start').textContent = !S ? 'نفتح الغرفة...' : n > 1 ? `ابدأوا (${n})` : 'ابدأ مع الكمبيوتر'; waiting();
+  const ok = !!S && (n > 1 || S.f || S.w === -1); $('#start').hidden = !!S && !h; $('#start').disabled = !ok; $('#start').textContent = !S ? joining ? 'ندخل الغرفة...' : 'نفتح الغرفة...' : n > 1 ? `ابدأوا (${n})` : 'ابدأ مع الكمبيوتر'; waiting();
 }
 // الضيف ينتظر القائد. القيادة ما تنتقل لحالها، بس إذا طوّل يقدرون يكملون بدونه، وترجع له أول ما يرجع
 let sat = 0; function waiting() {
@@ -153,7 +153,7 @@ function askLeave() {
   const h = iAmHost(), play = scr === 'play', more = S && S.P.some(p => p[0] !== S.me && !p[4]); if (!link || link.solo || !S || !more) return leave();
   sheet(play ? 'تطلع من اللعبة؟' : 'تطلع من الغرفة؟', h ? 'القيادة تروح لغيرك، وترجع لك إذا رجعت بنفس الرابط.' : 'تقدر ترجع بنفس الرابط.', -1, [['خلني', null, 'pri'], ...(h && play ? [['رجّع الكل للغرفة', () => link.send({ t: 'lobby' })]] : []), ['اطلع', leave]]);
 }
-const text = () => `وينكم؟ فتحت غرفة «${NAME[S ? S.g : want]}» وأنتظركم`;
+const text = () => `وينكم؟ فتحت غرفة «${NAME[S ? S.g : want]}» وأنتظركم${S && S.j > 0 ? `. والخسران ${JUDGE[S.j]}` : ''}`;
 $('#call').addEventListener('click', async () => { snd.unlock(); shared = true; const d = { text: `${text()}\n${url()}` }; if (navigator.share) { try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; } } window.open(`https://wa.me/?text=${encodeURIComponent(d.text)}`, '_blank', 'noopener'); });
 $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url()); toast('الرابط منسوخ، الصقه بالقروب'); } catch { prompt('الرابط', url()); } });
 $('#start').addEventListener('click', () => { snd.unlock(); if (link) link.send({ t: 'start' }); });
@@ -204,7 +204,7 @@ function result(m) {
   L.forEach((p, i) => { const c = el('canvas'), li = el('li', { class: p[0] === S.me ? 'me' : '' }, c, el('span', {}, p[1], cup(p[6]), el('small', { text: m.tag[p[0]] || '' })), el('em', { dir: 'ltr', text: m.R > 1 && m.pts[p[0]] ? `+${m.pts[p[0]]}` : '' }), el('u', { text: m.tot[p[0]] })); ol.append(li); cs.push([c, p, i]); });
   $('#resa').hidden = !m.last; const V = m.last && m.l && m.j ? who(m.l) : null; $('#verd').hidden = !V; if (V) { $('#verdt').textContent = `${m.l === S.me ? 'أنت' : V.n}: ${JUDGE[m.j]}`; $('#verdp').textContent = JLINE[m.j]; } resFoot(); $('#res').hidden = false; for (const [c, p, i] of cs) { const [x, w] = fitAt(c, 52); face(x, w / 2, w * .55, w * .34, p[2], i === 0 ? 'yay' : i === L.length - 1 ? 'sad' : 'idle', 1); if (m.last && p[0] === W) crown(x, w / 2, w * .13, 9); } if (V) drawV(performance.now() / 1000); snd.play(W === S.me ? 'win' : 'pop'); if (m.last && iAmHost()) $('#again').focus({ preventScroll: true });
 }
-function drawV(t) { const [c, W, H] = fit($('#verdc')); c.clearRect(0, 0, W, H); c.translate(W / 2, H * .5); const k = Math.min(W / 224, H / 152); c.scale(k, k); verdict(c, rd.j, who(rd.l).l, calm ? 1 : t); }
+function drawV(t) { const v = $('#verdc'), W = v.clientWidth, H = v.clientHeight, d = Math.min(3, window.devicePixelRatio || 1) * (window.devicePixelRatio > 1 ? 1 : 2), w = Math.round(W * d); if (!w) return; if (v.width !== w) { v.width = w; v.height = Math.round(H * d); } const c = v.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.direction = 'rtl'; c.clearRect(0, 0, W, H); c.translate(W / 2, H * .5); const k = Math.min(W / 224, H / 152); c.scale(k, k); verdict(c, rd.j, who(rd.l).l, calm ? 1 : t); }
 function resFoot() { // تحت النتيجة: القائد يختار الجاي، والباقين ينتظرونه
   const m = rd; if (!m || !S) return; const h = iAmHost(), job = JOB[S.g], pick = !!(m.last && h && (job || link.solo)); $('#again').hidden = $('#other').hidden = !h; $('#resr').hidden = !pick; if (pick) { const b = $('#resr .chips'); $('#resrt').textContent = link.solo ? 'قوة الكمبيوتر' : `${job} الجاي`; link.solo ? levels(b, 1) : roles(b); }
   $('#resn').textContent = m.last ? '' : m.nx && job ? `${job} الجاي: ${m.nx === S.me ? 'أنت' : who(m.nx).n}` : 'الجولة الجاية بعد لحظات'; $('#take2').hidden = true; if (m.last) waiting();
@@ -225,13 +225,14 @@ $('#pic').addEventListener('click', async () => { // صورة للقروب: ال
 /* ---------------- الحلقة ---------------- */
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (document.hidden) return;
+  if (!$('#res').hidden && rd && rd.last) { if (rd.l && S && !calm && !$('#verd').hidden) drawV(ms / 1000); return; } // خلصت اللعبة: نرسم الحكم بس، والساحة ترتاح
   if (scr === 'play' && view && link) {
     slow = clamp(slow + (dt > .024 ? 1 : -1), 0, 90); if (slow >= 90 && Q > 1) { Q = Math.max(1, Q - .35); slow = 0; }
     const [c, W, H] = fit(cv), t = link.now() - t0, unit = `${Math.min(W / 390, H / 720).toFixed(3)}px`; if (unit !== uu) stage.style.setProperty('--u', uu = unit); view.draw(c, W, H, dt); const h = view.hud(), s = Math.ceil(h.left / 1000), k = $('#clk'); if (k.textContent !== String(s)) { k.textContent = s; k.parentNode.classList.toggle('hot', s <= 8); } const nt = view.nt && t - view.nt.t < 2700 && t > view.nt.t - 50 ? view.nt.s : '', tx = nt || h.txt; if ($('#info').textContent !== tx) { $('#info').textContent = tx; k.parentNode.classList.toggle('nt', !!nt); }
     if (t < 0) { const n = Math.ceil(-t / 1000); if (n !== cd) { cd = n; $('#cnt').textContent = n > 3 ? '' : n; if (n <= 3) snd.play('count'); } } else if (cd !== 0) { cd = 0; $('#intro').hidden = true; snd.play('go'); }
     return;
   }
-  if (!$('#res').hidden) { if (!$('#verd').hidden && rd && rd.l && S && !calm) drawV(ms / 1000); return; } demoClock = (demoClock + 1) % 2; if (demoClock) { demoDt += dt; return; } const d = demoDt + dt; demoDt = 0; if (scr === 'home') hero(ms / 1000 - heroT);
+  if (!$('#res').hidden) return; demoClock = (demoClock + 1) % 2; if (demoClock) { demoDt += dt; return; } const d = demoDt + dt; demoDt = 0; if (scr === 'home') hero(ms / 1000 - heroT);
   for (const k in demos) { const o = demos[k]; if (seen.has(o.c) && o.c.offsetParent) o.draw(calm ? d * .5 : d); }
 }
 let uu = '', demoClock = 0, demoDt = 0, heroT = performance.now() / 1000;

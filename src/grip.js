@@ -65,7 +65,7 @@ export class GripView {
 
   draw(c, W, H, dt) {
     const e = this.e, t = e.t(), T = t / 1000, u = Math.min(W / 390, H / 720), n = this.R.size; this.W = W; this.H = H;
-    // حركة الموزة الحين
+    // حركة المرتبة الحين
     const m = [...this.ms].reverse().find(m => t >= m.t && t < m.end + 700); let sw = Math.sin(T * 1.7) * .05, bump = 0, brk = 0, tele = null, ant = 0;
     if (m) {
       const p = (t - m.hit) / (m.end - m.hit), q = clamp((t - m.t) / (m.hit - m.t), 0, 1), d = m.k === 'R' ? 1 : -1; if (t < m.hit) tele = { m, q };
