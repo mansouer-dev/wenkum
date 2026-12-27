@@ -228,7 +228,7 @@ class Radar {
       if (blind) { this.ready = Math.max(this.ready, s + ROAD.load + 2400); this.blind++; this.ev.push(['V', blind, this.sp, T.mir, 1]); }
     }
     this.sh = this.sh.filter(x => s < x.T + 800);
-    const left = this.C.filter(c => !c.fin); if (s >= ROAD.len || !left.length || (left.every(c => this.bots.has(c.id)) && this.rank && this.C.some(c => !this.bots.has(c.id)) && s > Math.max(...this.C.map(c => c.fin)) + 1500)) this.fin = s;
+    const left = this.C.filter(c => !c.fin); if (s >= ROAD.len || !left.length || (this.bots.has(this.sp) && left.every(c => this.bots.has(c.id)) && this.rank && this.C.some(c => !this.bots.has(c.id)) && s > Math.max(...this.C.map(c => c.fin)) + 1500)) this.fin = s;
   }
   // الشحن ما ينكشف إلا بعد الفلاش، عشان ما ينعرف هل هي وهمة
   snap() { return [Math.round(this.te), Math.round(this.sh.some(s => !s.told) ? this.old : this.ready), this.C.map(c => [c.id, Math.round(c.d), Math.round(c.v), (this.te < c.safe ? 1 : 0) + (this.te < c.nos ? 2 : 0) + (this.te < c.mir ? 4 : 0), c.rk, c.fines, c.tool]), this.tool]; }

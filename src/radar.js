@@ -96,8 +96,8 @@ export class RadarView {
     if (this.role === 'car') { this.dash(c, W, H, u, t, blink, me); this.mess(c, W, H, u, t); } if (this.role === 'cam') this.panel(W, H, u, t);
     if (t - this.fake < 800) shout(c, W * .62, top - 108 * u, 'ضحكت عليكم!', 20 * u, '#ffd400', INK, -.05); else if (t - this.blind < 1600) shout(c, W * .62, top - 150 * u, 'انعمى!', 24 * u, '#fff', '#e3242b', -.05);
   }
-  mine(dt, r, t) { // سيارتي تتحرك عندي فوراً، ثم تتعدل على حساب الخادم
-    if (t < 0) return; if (r.rk) { this.v = Math.max(0, this.v - 60 * dt); this.d = Math.max(this.d, ROAD.D); return; } this.v = carStep(this.v, this.hold, dt, t < this.nos); this.d += this.v * dt; const lag = r.d - this.d; this.d += lag * Math.min(1, dt * (Math.abs(lag) > 160 ? 8 : 1.6));
+  mine(dt, r, t) { // سيارتي تتحرك عندي فوراً، ثم تتعدل على حساب الخادم. نحسب بالوقت الفعلي عشان الجوال البطيء ما يفرق
+    let el = clamp((t - (this.mt ?? t)) / 1000, 0, 1); this.mt = t; if (t < 0) return; if (r.rk) { this.v = Math.max(0, this.v - 60 * dt); this.d = Math.max(this.d, ROAD.D); return; } while (el > 0) { const q = Math.min(el, .025); this.v = carStep(this.v, this.hold, q, t < this.nos); this.d += this.v * q; el -= q; } const lag = r.d - this.d; this.d += lag * Math.min(1, dt * (Math.abs(lag) > 160 ? 8 : 1.6));
   }
   beast(c, W, u, t, T, spot) { // الجمل قدام الأول
     const b = this.cam, p = spot.get(b.id), q = clamp((t - b.t) / Math.max(200, b.T - b.t), 0, 1), a = b.end ? (t - b.end) / 1000 : 0; if (!p || a > 1.3 || t > b.T + 2500) { this.cam = null; return; } const [x, gy, k] = p; b.x = b.x === undefined || !b.end ? Math.max(30 * u, x - 96 * u * k) : b.x;
