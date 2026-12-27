@@ -163,7 +163,7 @@ export class GripView {
       if (tele.m.k === 'W') { const f = 1 - tele.q, w = (tele.m.auto === 2 ? 27 : 17) * u, Y1 = H - 196 * u + f * 150 * u, L = [[-30, Y1 + 26 * u], [W * .5, Y1 - 8 * u], [W + 30, Y1 + 4 * u]]; c.lineCap = 'butt'; for (const [lw, col, da, dy] of [[w + 6 * u, 'rgba(10,6,30,.5)', [], 6 * u], [w, INK, [], 0], [w, '#ffd400', [24 * u, 24 * u], 0]]) { c.setLineDash(da); c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(L[0][0], L[0][1] + dy); c.quadraticCurveTo(L[1][0], L[1][1] + dy, L[2][0], L[2][1] + dy); c.stroke(); } c.setLineDash([]); }
     }
     if (this.shk && !this.shk.end && this.shk.id === e.me) shout(c, W * .56, H - 214 * u, 'نعال! فك يدك!', 33 * u, '#fff', '#a81530', -.03, 1 + Math.sin(t * .02) * .06);
-    if (t - this.wipe < 1500) shout(c, W / 2, H * .42, 'الكل صحى!', 42 * u, '#ffd400', '#a81515', -.05, back(clamp((t - this.wipe) / 250, 0, 1)));
+    if (t - this.wipe < 1500) shout(c, W * .4, H * .3, 'الكل صحى!', 46 * u, '#ffd400', '#a81515', -.05, back(clamp((t - this.wipe) / 250, 0, 1)));
     if (fooled) shout(c, 88 * u, by - 152 * u, 'ضحكت عليكم!', 22 * u, '#ffd400', INK, -.07);
     for (const w of this.words) { const a = (t - w.t) / 1000, p = this.pos.get(w.id); if (a < 1.3 && p) shout(c, clamp(p.x, 70 * u, W - 70 * u), clamp(p.y - 58 * u - a * 26 * u, hy * .6, H), w.s, 21 * u, w.col, w.edge, .05, out(clamp(a * 6, 0, 1)) * (a > 1 ? 1 - (a - 1) / .3 : 1)); }
     c.restore();
