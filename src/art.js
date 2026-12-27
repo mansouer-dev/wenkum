@@ -31,6 +31,7 @@ function eyes(c, mood, look, t) {
     case 'smug': ball(L, 5.4, 5.6, 1.6, 1.5, 2.8); ball(R, 5.4, 5.6, 1.6, 1.5, 2.8); c.fillStyle = skin(look); c.fillRect(L - 6.5, y - 7, 13, 6); c.fillRect(R - 6.5, y - 7, 13, 6); c.strokeStyle = INK; c.lineWidth = 2.4; c.beginPath(); c.moveTo(L - 6, y - 1); c.lineTo(L + 6, y - 1); c.moveTo(R - 6, y - 1); c.lineTo(R + 6, y - 1); c.stroke(); brow(-2, 2); break;
     case 'wink': ball(L, 5.4, 6, 1, 0, 3); c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(R - 5, y + 1); c.quadraticCurveTo(R, y - 3, R + 5, y + 1); c.stroke(); brow(1, -2); break;
     case 'wet': c.lineWidth = 2.8; for (const x of [L, R]) { c.beginPath(); c.moveTo(x - 4, y - 4); c.lineTo(x + 4, y + 4); c.moveTo(x + 4, y - 4); c.lineTo(x - 4, y + 4); c.stroke(); } break;
+    case 'nap': c.lineWidth = 3; for (const x of [L, R]) { c.beginPath(); c.arc(x, y - 3, 5.4, Math.PI * .1, Math.PI * .9); c.stroke(); } break;
     case 'sad': ball(L, 5, 5.6, 0, 1.5, 2.8); ball(R, 5, 5.6, 0, 1.5, 2.8); c.strokeStyle = INK; brow(3, 3); break;
     default: { const bl = Math.sin(t * 1.3 + look * 2.1) > .985; if (bl) { c.lineWidth = 2.6; c.beginPath(); c.moveTo(L - 4, y); c.lineTo(L + 4, y); c.moveTo(R - 4, y); c.lineTo(R + 4, y); c.stroke(); } else { ball(L, 5.2, 6, Math.sin(t * .7 + look) * 1.4, .4, 3); ball(R, 5.2, 6, Math.sin(t * .7 + look) * 1.4, .4, 3); } c.strokeStyle = INK; brow(0, 0); }
   }
@@ -43,6 +44,7 @@ function mouth(c, mood, t) {
     case 'scream': { const o = 8 + Math.sin(t * 26) * 1.3; ell(c, 0, y + 2, 7.2, o); c.fill(); c.fillStyle = '#ff7b7b'; ell(c, 0, y + o * .62, 4.4, 2.8); c.fill(); break; }
     case 'smug': case 'wink': c.beginPath(); c.moveTo(-6, y + 1); c.quadraticCurveTo(3, y + 5, 9, y - 3); c.stroke(); break;
     case 'wet': c.beginPath(); c.moveTo(-8, y + 1); c.quadraticCurveTo(-4, y - 4, 0, y + 1); c.quadraticCurveTo(4, y + 6, 8, y + 1); c.stroke(); break;
+    case 'nap': { const o = 3 + Math.sin(t * 2.4) * 1.6; ell(c, 0, y + 1, o, o * 1.1); c.fill(); c.fillStyle = 'rgba(150,215,255,.85)'; const b = 3 + (Math.sin(t * 2.4) + 1) * 2.6; ell(c, 7 + b * .5, y - 3, b, b); c.fill(); break; }
     case 'sad': c.beginPath(); c.moveTo(-6, y + 4); c.quadraticCurveTo(0, y - 2, 6, y + 4); c.stroke(); break;
     default: c.beginPath(); c.moveTo(-6, y); c.quadraticCurveTo(0, y + 5, 6, y); c.stroke();
   }
@@ -89,3 +91,6 @@ export function tag(c, x, y, s, look, size, me) {
 }
 // كلمة تطلع وتختفي
 export function shout(c, x, y, s, size, col, edge, rot = 0, k = 1) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); c.font = `700 ${size}px Marhey`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .26; c.strokeStyle = edge; c.strokeText(s, 0, 0); c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); }
+// المعلّق: سطر يضحّك مكان معلومات الساعة فوق. واحد كل ثلاث ثواني، والمهم (now) يقطع غيره
+export function note(v, L, now) { const t = v.e.t(), o = v.nt; if (o && t - o.t < (now ? 700 : 3000)) return; v.nt = { s: typeof L === 'string' ? L : L[Math.random() * L.length | 0], t, now }; }
+export const to = n => n.startsWith('ال') ? 'لل' + n.slice(2) : /^[\u0600-\u06ff]/.test(n) ? 'ل' + n : 'لـ ' + n; // فهد ← لفهد

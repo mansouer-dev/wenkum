@@ -8,7 +8,7 @@ function note(f, d = .22, v = .1, at = 0, to = f) { const t = A.currentTime + at
 const two = (a, b, v = .09) => () => { note(a, .2, v); note(b, .28, v, .1); };
 const FX = {
   pop: () => note(440, .12, .06, 0, 560), use: two(349, 440, .07), join: two(392, 523, .07), count: () => note(392, .14, .06), go: two(523, 659, .08),
-  horn: () => note(330, .2, .07), horn2: () => note(294, .2, .07), swell: () => note(196, .36, .08, 0, 262),
+  drum: () => { note(150, .16, .13, 0, 96); note(210, .1, .07, .15, 150); note(150, .16, .11, .27, 96); }, boom: () => note(110, .6, .16, 0, 55), swell: () => note(196, .36, .08, 0, 262),
   slip: () => note(440, .26, .08, 0, 294), up: two(440, 587), scream: () => note(392, .34, .08, 0, 220), haha: two(349, 294, .07),
   beep: () => note(587, .16, .08), shutter: () => note(262, .09, .09, 0, 196), busted: two(330, 262), stamp: () => note(147, .14, .12, 0, 98),
   steal: two(392, 523), grab2: two(440, 659), kick: () => note(165, .18, .13, 0, 98),
