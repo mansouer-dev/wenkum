@@ -69,7 +69,8 @@ export class SheepView {
   draw(c, W, H, dt) {
     const e = this.e, t = e.t(), T = t / 1000, u = Math.min(W / 390, H / 720), top = 98 * u, k = Math.min(W / YARD.w, (H - top - 18 * u) / YARD.h), ox = (W - YARD.w * k) / 2, oy = top + Math.max(0, (H - top - 18 * u - YARD.h * k) / 2); this.k = k;
     if (this.want && t - this.sent >= 60) this.go(this.want);
-    if (this.me && this.role === 'run') { if (t > this.stun && this.d && t > 0) { const [x, y] = DIR[this.d]; walk(this.me, x, y, pace(this.by === e.me, t - this.at) * (t < this.fast ? YARD.dash : 1) * Math.min(dt, .05), YARD.r, this.map); } this.hist.push([t, this.me.x, this.me.y]); if (this.hist.length > 80) this.hist.shift(); }
+    let el = clamp((t - (this.mt ?? t)) / 1000, 0, .6); this.mt = t; // بالوقت الفعلي، مو بعدد الإطارات
+    if (this.me && this.role === 'run') { if (t > this.stun && this.d && t > 0) { const [x, y] = DIR[this.d]; while (el > 0) { const q = Math.min(el, .03); walk(this.me, x, y, pace(this.by === e.me, t - this.at) * (t < this.fast ? YARD.dash : 1) * q, YARD.r, this.map); el -= q; } } this.hist.push([t, this.me.x, this.me.y]); if (this.hist.length > 80) this.hist.shift(); }
     c.fillStyle = '#d9ae72'; c.fillRect(0, 0, W, H); const s = this.sample(t - (e.solo ? 60 : 110)); c.save(); c.translate(ox, oy); c.scale(k, k);
     this.ground(c, T); if (!s) { c.restore(); return; }
     const L = []; for (const o of this.map) L.push([o[0] === 'palm' ? o[2] : o[2] + o[4] / 2 - (o[0] === 'tank' ? 10 : 6), () => o[0] === 'palm' ? palm(c, o[1], o[2], T) : thing(c, o, T)]);
