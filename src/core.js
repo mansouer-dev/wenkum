@@ -361,25 +361,30 @@ const SIM = { grip: Grip, radar: Radar, sheep: Sheep };
 /* ------------------------------------------------ الغرفة ------------------------------------------------ */
 const BOTS = ['دحيم', 'حمّود', 'عزّوز', 'شويّش', 'فهيدان', 'سعيدان', 'مشيعل', 'زويّد'];
 export class Room {
-  // o: send(cid,obj) close(cid) timer(bool) now() rnd() lag save() fresh(cid)
+  // o: send(cid,obj) close(cid) timer(bool) now() rnd() lag save() last(cid): وقت آخر نبضة من الجوال
   constructor(o) { this.o = o; this.now = o.now || Date.now; this.rnd = o.rnd || Math.random; this.solo = !!o.solo; this.clear(); }
   // own: مفتاح صاحب الغرفة. host: رقم القائد الحين. role: مين الرادار أو السواق (0 بالدور، -1 الكمبيوتر، أو رقم لاعب)
   clear() { Object.assign(this, { P: [], ph: 'lobby', g: 'grip', fill: 1, tools: 1, role: 0, nid: 1, r: 0, order: [], sim: null, go: null, rd: null, next: 0, host: 0, own: null, mi: 0 }); }
   by(cid) { return cid && this.P.find(p => p.cid === cid); }
   live() { return this.P.filter(p => !p.bot && p.cid); }
   all(m, but) { for (const p of this.live()) if (p !== but) this.o.send(p.cid, m); }
-  state() { const h = this.P.find(p => p.id === this.host); return { t: 'room', ph: this.ph, g: this.g, f: this.fill, x: this.tools, w: this.role, h: this.host, o: (this.own && this.P.find(p => p.k === this.own)?.id) || 0, a: h && !h.cid ? Math.max(0, this.now() - h.gone) : -1, P: this.P.map(p => [p.id, p.n, p.l, p.bot || p.cid ? 1 : 0, p.bot ? 1 : 0, p.pts, p.cup || 0]) }; }
+  // الغايب: انقطع اتصاله (gone)، أو طلع من الصفحة وجواله نايم والاتصال معلّق (nap). ترجع كم له غايب، أو -1 إذا موجود
+  away(p) { return !p || p.bot ? -1 : !p.cid ? Math.max(0, this.now() - p.gone) : p.nap ? Math.max(0, this.now() - p.nap) : -1; }
+  wake(p) { if (!p.nap) return; p.nap = p.far = 0; if (this.sim) this.sim.bot(p.id, false); this.lead(); this.sync(); }
+  nod(p, at, far) { p.nap = at; p.far = far ? 1 : 0; if (this.sim) this.sim.bot(p.id, true); } // الكمبيوتر يلعب عنه لين يرجع
+  doze() { if (!this.solo) for (const p of this.live()) { const at = Math.max(p.seen || 0, this.o.last?.(p.cid) || 0); const old = this.now() - at > QUIET; if (!p.nap && old) this.nod(p, at || this.now()); else if (p.nap && !p.far && !old) { p.nap = 0; if (this.sim) this.sim.bot(p.id, false); } } }
+  state() { const h = this.P.find(p => p.id === this.host); return { t: 'room', ph: this.ph, g: this.g, f: this.fill, x: this.tools, w: this.role, h: this.host, o: (this.own && this.P.find(p => p.k === this.own)?.id) || 0, a: this.away(h), P: this.P.map(p => [p.id, p.n, p.l, p.bot || (p.cid && !p.nap) ? 1 : 0, p.bot ? 1 : 0, p.pts, p.cup || 0]) }; }
   sync() { const s = this.state(); for (const p of this.live()) this.o.send(p.cid, { ...s, me: p.id }); this.o.save?.(); }
   look(want) { const used = new Set(this.P.map(p => p.l)); if (isInt(want, 0, 7) && !used.has(want)) return want; for (let i = 0; i < 8; i++) if (!used.has(i)) return i; return 0; }
   name(n, me) { n = cleanName(n); const has = x => this.P.some(p => p !== me && p.n === x); if (!has(n)) return n; for (let i = 2; i < 10; i++) { const x = `${[...n].slice(0, 10).join('')} ${i}`; if (!has(x)) return x; } return n; }
   // القيادة ما تنتقل لحالها: صاحب الغرفة إذا موجود فهي له، وإذا طلع شوي أو انقطع ننتظره
   lead() {
-    const o = this.own && this.P.find(p => p.k === this.own && !p.bot); if (o && o.cid) { this.host = o.id; return; }
+    const o = this.own && this.P.find(p => p.k === this.own && !p.bot); if (o && o.cid && !o.nap) { this.host = o.id; return; }
     if (this.P.some(p => p.id === this.host && !p.bot)) return;
     const n = this.live()[0]; if (n) this.host = n.id;
   }
   sweep() { const t = this.now(); this.P = this.P.filter(p => !p.bot && (p.cid || p.k === this.own || p.id === this.host || t - p.gone < KEEP)); if (this.role > 0 && !this.P.some(p => p.id === this.role)) this.role = 0; }
-  seen(cid) { const p = this.by(cid); if (!p) return; p.seen = this.now(); if (p.zz) { p.zz = 0; if (this.sim) this.sim.bot(p.id, false); } }
+  pulse(cid) { const p = this.by(cid); if (!p) return; p.seen = this.now(); if (p.nap && !p.far) this.wake(p); }
   hello(cid, m) {
     if (typeof m.k !== 'string' || !/^[a-z0-9]{16,40}$/.test(m.k)) return this.o.close(cid);
     if (m.o === 1 && !this.own) this.own = m.k; // اللي فتح الغرفة
@@ -392,11 +397,11 @@ export class Room {
       }
       p = { id: this.nid++, k: m.k, n: '', l: this.look(m.l), cid, pts: 0, cup: 0 }; p.n = this.name(m.n, p); this.P.push(p);
     }
-    p.gone = 0; p.zz = 0; p.seen = this.now(); this.lead(); this.sync();
+    p.gone = p.nap = p.far = 0; p.seen = this.now(); this.doze(); this.lead(); this.sync();
     if (this.go) this.o.send(cid, { ...this.go, n: this.now() }); if ((this.ph === 'gap' || this.ph === 'end') && this.rd) this.o.send(cid, this.rd);
   }
   leave(cid, bye) { // bye: طلع بيده. غير كذا: انقطع أو راح يرسل الرابط، ومكانه محفوظ
-    const p = this.by(cid); if (!p) return; p.cid = null; p.gone = this.now(); if (this.sim) this.sim.bot(p.id, true);
+    const p = this.by(cid); if (!p) return; p.cid = null; p.gone = p.nap || this.now(); p.nap = p.far = 0; if (this.sim) this.sim.bot(p.id, true);
     if (bye) { if (this.ph === 'play' || this.ph === 'gap') p.bot = 2; else this.P.splice(this.P.indexOf(p), 1); }
     if (!this.live().length) return this.stop();
     this.lead(); this.sync();
@@ -405,7 +410,7 @@ export class Room {
   message(cid, m) {
     if (!m || typeof m !== 'object' || Array.isArray(m)) return;
     if (m.t === 'hi') return this.by(cid) ? undefined : this.hello(cid, m);
-    const p = this.by(cid); if (!p) return; const now = this.now(), host = p.id === this.host, idle = this.ph === 'lobby' || this.ph === 'end'; this.seen(cid);
+    const p = this.by(cid); if (!p) return; const now = this.now(), host = p.id === this.host, idle = this.ph === 'lobby' || this.ph === 'end'; p.seen = now; if (m.t === 'away') { if (!p.nap) { this.nod(p, now, 1); this.sync(); } return; } this.wake(p);
     if (['pick', 'fill', 'tools', 'role', 'lead', 'take', 'me', 'lobby'].includes(m.t)) { p.tk = Math.min(9, (p.tk ?? 9) + (now - (p.tm || now)) * .006); p.tm = now; if (p.tk < 1) return; p.tk--; } // نقبل كم أمر ورا بعض، بس مو سيل
     switch (m.t) {
       case 'i': { if (!this.sim || this.ph !== 'play') return; const t = now - this.t0, at = Number.isFinite(m.at) ? cl(m.at, t - 420, t) : t; return this.sim.input(p.id, m, at, t); }
@@ -415,9 +420,10 @@ export class Room {
       case 'tools': if (host && idle) { this.tools = m.f ? 1 : 0; this.sync(); } return;
       case 'role': if (host && idle && (m.id === 0 || m.id === -1 || this.P.some(o => !o.bot && o.id === m.id))) { this.role = m.id; this.sync(); } return;
       case 'lead': if (host) { const o = this.live().find(o => o.id === m.id && o !== p); if (o) { if (!this.own || p.k === this.own) this.own = o.k; this.host = o.id; this.sync(); } } return; // صاحب الغرفة يسلّمها بيده. والنايب ما يسلّم إلا نيابته
-      case 'take': { // القائد غاب وطوّل، أو جواله نايم والغرفة تحسبه موجود
-        if (host || !idle) return; const h = this.P.find(o => o.id === this.host), quiet = h && h.cid && this.o.fresh && !this.o.fresh(h.cid);
-        if (!h || (!h.cid && now - h.gone >= AWAY - 1500) || quiet) { this.host = p.id; this.sync(); } else this.o.send(cid, { t: 'here' }); return;
+      case 'back': return this.o.send(cid, { ...this.state(), me: p.id });
+      case 'take': { // القائد غاب وطوّل
+        if (host || !idle) return; this.doze(); const h = this.P.find(o => o.id === this.host), w = this.away(h);
+        if (!h || h.bot || w >= AWAY - 1500) { this.host = p.id; this.sync(); } else if (w < 0) this.o.send(cid, { t: 'here' }); else this.sync(); return;
       }
       case 'start': if (host && idle) this.start(); return;
       case 'lobby': if (host && this.ph !== 'lobby') this.toLobby(); return;
@@ -428,7 +434,7 @@ export class Room {
   }
   toLobby() { this.sim = null; this.go = null; this.rd = null; this.ph = 'lobby'; this.next = 0; this.sweep(); this.lead(); this.o.timer(false); this.sync(); }
   start() {
-    this.sweep(); const hs = this.live(); if (!hs.length) return; const pc = this.role === -1 && this.g !== 'sheep';
+    this.sweep(); this.doze(); const hs = this.live(); if (!hs.length) return; const pc = this.role === -1 && this.g !== 'sheep';
     if (hs.length < 2 && !this.fill && !this.solo && !pc) return this.o.send(hs[0].cid, { t: 'need' });
     let n = hs.length; const want = Math.min(MAX, Math.max(this.fill || this.solo ? 5 : 2, pc ? n + 1 : 0));
     while (n < want) { // الكمبيوتر يكمّل العدد
@@ -436,15 +442,15 @@ export class Room {
       this.P.push({ id: this.nid++, n: BOTS.find(b => !this.P.some(p => p.n === b)) || 'كمبيوتر', l: this.look(-1), bot: 1, pts: 0 }); n++;
     }
     for (const p of this.P) p.pts = 0;
-    const ids = hs.map(p => p.id), pick = this.role > 0 ? ids.find(i => i === this.role) : pc ? this.P.find(p => p.bot)?.id : 0; for (let i = ids.length - 1; i > 0; i--) { const j = this.rnd() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const up = hs.filter(p => !p.nap), ids = (up.length ? up : hs).map(p => p.id), pick = this.role > 0 ? ids.find(i => i === this.role) : pc ? this.P.find(p => p.bot)?.id : 0; for (let i = ids.length - 1; i > 0; i--) { const j = this.rnd() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
     this.order = this.g === 'sheep' ? [0, 0] : pick ? [pick] : ids.length > 1 ? ids : [this.P.find(p => p.bot)?.id || ids[0], ids[0]];
     this.mi = this.rnd() * MAPS.length | 0; this.r = 0; this.begin();
   }
   begin() {
     const now = this.now(), IN = this.P.filter(p => p.bot || p.cid || now - p.gone < GRACE); let sp = this.order[this.r]; if (sp && !IN.some(p => p.id === sp)) sp = (this.live()[0] || IN[0]).id;
     const ids = IN.map(p => p.id); for (let i = ids.length - 1; i > 0; i--) { const j = this.rnd() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
-    this.t0 = now + LEAD; this.ph = 'play'; this.rd = null; for (const p of this.live()) p.seen = now;
-    this.sim = new SIM[this.g]({ ids, sp, bots: IN.filter(p => p.bot || !p.cid).map(p => p.id), rnd: this.rnd, lag: this.o.lag ?? 190, round: this.mi + this.r, tools: this.tools });
+    this.t0 = now + LEAD; this.ph = 'play'; this.rd = null; for (const p of this.live()) if (!p.nap) p.seen = now;
+    this.sim = new SIM[this.g]({ ids, sp, bots: IN.filter(p => p.bot || !p.cid || p.nap).map(p => p.id), rnd: this.rnd, lag: this.o.lag ?? 190, round: this.mi + this.r, tools: this.tools });
     this.sync(); this.go = { t: 'go', g: this.g, r: this.r, R: this.order.length, sp, ids: (this.sim.R || this.sim.C || this.sim.P).map(x => x.id), t0: this.t0, mi: this.sim.mi || 0, x: this.tools };
     this.all({ ...this.go, n: now }); this.o.timer(true);
   }
@@ -452,7 +458,7 @@ export class Room {
     const now = this.now();
     if (this.ph === 'gap') { if (now >= this.next) { this.r++; this.begin(); } return; }
     if (this.ph !== 'play' || !this.sim) return this.o.timer(false);
-    if (!this.solo) for (const p of this.live()) if (!p.zz && now - p.seen > QUIET) { p.zz = 1; this.sim.bot(p.id, true); } // جواله نام وسط اللعب: الكمبيوتر يلعب عنه لين يرجع
+    if (!this.solo) for (const p of this.live()) if (!p.nap && now - p.seen > QUIET) this.nod(p, p.seen); // جواله نام وسط اللعب
     const s = this.sim; s.step(now - this.t0); if (s.ev.length) { this.all({ t: 'e', e: s.ev }); s.ev = []; }
     this.all({ t: 's', s: s.snap() }); if (!s.done) return;
     const { pts, tag } = s.result(); for (const p of this.P) p.pts += pts[p.id] || 0;
