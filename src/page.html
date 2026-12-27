@@ -18,7 +18,7 @@
 <main id="home" class="scr" hidden>
   <header class="hero"><canvas id="heroc" aria-hidden="true"></canvas><h1>وينكم؟</h1><p>ثلاث ألعاب مع أخوياك، وكل واحد ببيته.</p></header>
   <div id="cards" class="cards"></div>
-  <footer><p>مجانية، بدون تسجيل ولا تحميل. ما نحفظ شي: الغرفة تختفي إذا طلعتوا منها.</p><p>سواها <a href="https://x.com/mansouer_" rel="noopener" target="_blank">منصور</a>. <a href="https://mansouer-dev.github.io/">أدوات وألعاب ثانية</a>.</p></footer>
+  <footer><p>مجانية، بدون تسجيل ولا تحميل. ما نحفظ إلا أسماءكم داخل الغرفة، وتنمسح بعد ساعتين من آخر واحد يطلع.</p><p>سواها <a href="https://x.com/mansouer_" rel="noopener" target="_blank">منصور</a>. <a href="https://mansouer-dev.github.io/">أدوات وألعاب ثانية</a>.</p></footer>
 </main>
 <main id="who" class="scr" hidden>
   <div class="bar"><button class="ic" data-back aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -28,18 +28,22 @@
 </main>
 <main id="room" class="scr" hidden>
   <div class="bar"><button class="ic" data-leave aria-label="اطلع من الغرفة"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="roomt"></b><button class="ic" data-snd aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wv" d="M16 9c1.300 1.700 1.300 4.300 0 6M18.500 6.500c2.700 3.200 2.700 7.800 0 11"/></svg></button></div>
-  <div class="in"><canvas id="roomc" aria-hidden="true"></canvas><h2 id="roomg"></h2><p id="roomp"></p><div id="tabs" class="tabs" role="radiogroup" aria-label="اختر اللعبة"></div>
-    <ul id="folks" class="folks"></ul><label class="sw" id="fillw"><input type="checkbox" id="fill"><i></i><span>الكمبيوتر يكمّل العدد</span></label>
-    <div class="acts"><button class="pri wa" id="call"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 15V3M7 8l5-5 5 5"/></svg><span>نادِ أخوياك</span></button><button class="sec" id="copy">انسخ الرابط</button></div></div>
-  <div class="foot"><button class="pri big" id="start">ابدأ</button><p id="wait" hidden></p></div>
+  <div class="in"><canvas id="roomc" aria-hidden="true"></canvas><div id="tabs" class="tabs" role="radiogroup" aria-label="اختر اللعبة"></div><h2 id="roomg"></h2><p id="roomp"></p>
+    <ul id="folks" class="folks"></ul>
+    <div class="acts"><button class="pri wa" id="call"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M12 15V3M7 8l5-5 5 5"/></svg><span>نادِ أخوياك</span></button><button class="sec" id="copy">انسخ الرابط</button></div>
+    <section id="set" class="set" aria-label="إعدادات القائد"><div id="rolew"><b id="rolet"></b><div id="roles" class="chips" role="radiogroup" aria-labelledby="rolet"></div></div>
+      <label class="sw" id="toolw"><input type="checkbox" id="tools"><i></i><span>أدوات مميزة وسط اللعب</span></label><div id="kit" class="kit"></div><p id="kith">اضغط على الأداة تعرف وش تسوي.</p>
+      <label class="sw" id="fillw"><input type="checkbox" id="fill"><i></i><span>الكمبيوتر يكمّل العدد</span></label></section></div>
+  <div class="foot"><button class="pri big" id="start">ابدأ</button><p id="wait" hidden></p><button class="sec" id="take" hidden></button></div>
 </main>
 <main id="play" class="scr" hidden>
   <div id="stage"><canvas id="cv" tabindex="0" aria-label="ساحة اللعب"></canvas>
     <div class="top"><button class="ic" data-leave aria-label="اطلع"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="clk"><b id="clk">40</b><span id="info"></span></div><button class="ic" data-snd aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wv" d="M16 9c1.300 1.700 1.300 4.300 0 6M18.500 6.500c2.700 3.200 2.700 7.800 0 11"/></svg></button></div>
-    <div id="says" class="says" aria-live="polite"></div><div id="btns" class="btns"></div><button id="talk" class="ic talk" aria-label="قل شي"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button><div id="tray" class="tray" hidden></div>
+    <div id="says" class="says" aria-live="polite"></div><div id="btns" class="btns"></div><button id="tool" class="tool" hidden><canvas></canvas><b></b></button><div id="hint" class="hint" hidden role="status"></div><button id="talk" class="ic talk" aria-label="قل شي"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button><div id="tray" class="tray" hidden></div>
     <div id="intro" class="intro" hidden><canvas id="introc" aria-hidden="true"></canvas><b id="introt"></b><span id="introp"></span><em id="cnt"></em></div></div>
 </main>
-<div id="res" class="res" hidden role="dialog" aria-modal="true" aria-labelledby="rest"><div class="box"><h2 id="rest"></h2><ol id="resl"></ol><p id="resn"></p><div class="acts" id="resa"><button class="pri" id="again">جولة ثانية</button><button class="sec" id="other">غيّر اللعبة</button><button class="sec" id="pic">صوّر النتيجة</button></div></div></div>
+<div id="res" class="res" hidden role="dialog" aria-modal="true" aria-labelledby="rest"><div class="box"><h2 id="rest"></h2><ol id="resl"></ol><p id="resn"></p><button class="sec" id="take2" hidden></button><div id="resr" class="resr" hidden><b id="resrt"></b><div class="chips" role="radiogroup" aria-labelledby="resrt"></div></div><div class="acts" id="resa"><button class="pri" id="again">جولة ثانية</button><button class="sec" id="other">غيّر اللعبة</button><button class="sec" id="pic">صوّر النتيجة</button></div></div></div>
+<div id="sheet" class="res sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shh"><div class="box" tabindex="-1"><canvas id="shc" aria-hidden="true"></canvas><h2 id="shh"></h2><p id="shp"></p><div class="acts" id="sha"></div></div></div>
 <div id="down" class="down" hidden role="alert"><b>النت قطع</b><span>نرجّعك للغرفة...</span></div><div id="toast" class="toast" hidden role="status"></div>
 <noscript><p class="ns">الألعاب تحتاج JavaScript شغال بالمتصفح.</p></noscript>
 <script type="module" src="app.js?__V__"></script>
